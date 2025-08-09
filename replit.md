@@ -1,0 +1,89 @@
+# Financial Analytics Application
+
+## Overview
+
+This is a full-stack financial analytics application that allows users to upload, manage, and analyze financial transaction data. The application provides comprehensive tools for transaction management, data visualization, and financial reporting through CSV file uploads and an intuitive dashboard interface.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 18 with TypeScript using Vite as the build tool
+- **Routing**: Wouter for client-side routing with a single-page application structure
+- **UI Framework**: Radix UI components with shadcn/ui design system and Tailwind CSS for styling
+- **State Management**: TanStack Query (React Query) for server state management and data fetching
+- **Form Handling**: React Hook Form with Zod for validation
+- **Charts**: Recharts library for financial data visualization
+- **File Processing**: PapaParse for CSV file parsing and transaction data import
+
+### Backend Architecture
+- **Runtime**: Node.js with Express.js server framework
+- **Language**: TypeScript with ES modules
+- **API Design**: RESTful API with endpoints for transactions, categories, and analytics
+- **Development Server**: Custom Vite integration for development with hot module replacement
+- **Error Handling**: Centralized error handling middleware with structured error responses
+- **Logging**: Custom request/response logging for API endpoints
+
+### Data Layer
+- **ORM**: Drizzle ORM for type-safe database operations
+- **Database**: PostgreSQL with Neon serverless driver
+- **Schema Management**: Drizzle-kit for migrations and schema synchronization
+- **Validation**: Zod schemas for runtime type validation shared between client and server
+- **Storage Interface**: Abstract storage interface with in-memory implementation for development
+
+### Authentication & Security
+- **Session Management**: Connect-pg-simple for PostgreSQL-backed session storage
+- **Data Validation**: Input validation using Zod schemas on both client and server
+- **Type Safety**: End-to-end TypeScript for compile-time error prevention
+
+### Development Tools
+- **Build System**: Vite for fast development builds and hot module replacement
+- **Code Quality**: TypeScript strict mode with comprehensive type checking
+- **Path Aliases**: Configured path mapping for clean imports (@/, @shared/, @assets/)
+- **Development Experience**: Replit integration with runtime error modal and cartographer
+
+### Application Features
+- **File Upload**: Drag-and-drop CSV upload with progress tracking and bulk transaction import
+- **Dashboard**: Financial KPI cards, spending trends charts, and category breakdown visualizations
+- **Transaction Management**: CRUD operations with filtering, searching, and pagination
+- **Analytics**: Financial summaries, category breakdowns, and time-based trend analysis
+- **Reports**: Export functionality for PDF reports and CSV data dumps
+- **Settings**: User preferences and application configuration
+
+## External Dependencies
+
+### Core Framework Dependencies
+- **@neondatabase/serverless**: Serverless PostgreSQL driver for Neon database
+- **drizzle-orm** and **drizzle-zod**: Type-safe ORM with Zod integration
+- **@tanstack/react-query**: Server state management and caching
+- **wouter**: Lightweight React router
+
+### UI and Visualization
+- **@radix-ui/***: Comprehensive set of unstyled, accessible UI primitives
+- **tailwindcss**: Utility-first CSS framework
+- **recharts**: Composable charting library for React
+- **lucide-react**: Icon library
+- **embla-carousel-react**: Carousel component
+
+### Data Processing
+- **papaparse**: CSV parsing library for transaction import
+- **date-fns**: Date manipulation and formatting utilities
+- **react-dropzone**: File upload with drag-and-drop functionality
+
+### Development and Build Tools
+- **vite**: Fast build tool and development server
+- **typescript**: Static type checking
+- **@replit/vite-plugin-runtime-error-modal**: Development error overlay
+- **@replit/vite-plugin-cartographer**: Replit integration for code navigation
+
+### Session and Security
+- **connect-pg-simple**: PostgreSQL session store for Express
+- **express-session**: Session middleware (implied by connect-pg-simple usage)
+
+### Styling and Design
+- **class-variance-authority**: Utility for creating variant-based component APIs
+- **clsx** and **tailwind-merge**: Conditional CSS class utilities
+- **@hookform/resolvers**: React Hook Form validation resolvers
