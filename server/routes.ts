@@ -209,30 +209,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
           transaction.merchant || undefined
         );
 
-        console.log(`Analyzing transaction: "${transaction.description}" | Current: "${transaction.category}" | Suggested: "${categorization.category}" | Confidence: ${categorization.confidence} | Type: ${categorization.type} | Amount: ${amountForCategorization}`);
+        // Check for specific fixes we want to force
+        const isUberLyftFix = transaction.category === 'Tips/Gig' && categorization.category === 'Transport > Rideshare';
+        console.log(`Analyzing transaction: "${transaction.description}" | Current: "${transaction.category}" | Suggested: "${categorization.category}" | Confidence: ${categorization.confidence} | Type: ${categorization.type} | Amount: ${amountForCategorization} | UberLyftFix: ${isUberLyftFix}`);
 
         // Update if:
         // 1. Transaction has no category or generic category, OR
-        // 2. New categorization is confident and different from current, OR  
+        // 2. New categorization is different from current (for specific fixes), OR  
         // 3. We want to fix specific mismatches (Tips/Gig → Transport > Rideshare)
-        const shouldUpdate = (
-          !transaction.category || 
+        const hasGenericCategory = !transaction.category || 
           transaction.category === 'Other' || 
           transaction.category === 'Uncategorized' ||
-          transaction.category.startsWith('Food & Dining') || // Update old categories
-          transaction.category.startsWith('Transportation') ||
-          (transaction.category === 'Tips/Gig' && categorization.category === 'Transport > Rideshare') // Fix Uber/Lyft
-        ) || (
-          categorization.confidence > 0.3 && 
+          transaction.category.startsWith('Food & Dining') || 
+          transaction.category.startsWith('Transportation');
+        
+        const shouldUpdate = hasGenericCategory || isUberLyftFix || (
+          categorization.confidence > 0.05 && 
           categorization.category !== transaction.category
         );
 
-        if (shouldUpdate && categorization.confidence > 0.05) {
+        if (shouldUpdate) {
           await storage.updateTransaction(transaction.id, {
             category: categorization.category
           });
           updatedCount++;
           console.log(`✅ Updated: "${transaction.description}" → "${categorization.category}"`);
+        } else {
+          console.log(`⏭️  Skipped: "${transaction.description}" | shouldUpdate: ${shouldUpdate} | confidence: ${categorization.confidence}`);
         }
       }
 

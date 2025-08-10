@@ -346,9 +346,12 @@ export class TransactionCategorizer {
         totalChecks++;
         if (searchText.includes(keyword.toLowerCase())) {
           matches++;
-          // Debug logging for McDonald's specifically
+          // Debug logging for specific merchants
           if (description.toLowerCase().includes('mcdonald')) {
             console.log(`🍔 McDonald's match found: "${keyword}" in "${searchText}" for category "${rule.category}"`);
+          }
+          if (description.toLowerCase().includes('uber')) {
+            console.log(`🚗 Uber match found: "${keyword}" in "${searchText}" for category "${rule.category}" | priority: ${rule.priority}`);
           }
         }
       }
