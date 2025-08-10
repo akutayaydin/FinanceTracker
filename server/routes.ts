@@ -161,19 +161,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Budget routes
-  app.get("/api/budgets", async (req, res) => {
+  app.get("/api/budgets", isAuthenticated, async (req, res) => {
     try {
-      const budgets = await storage.getBudgets();
+      const userId = (req.session as any).userId;
+      const budgets = await storage.getBudgets(userId);
       res.json(budgets);
     } catch (error) {
       res.status(500).json({ message: "Failed to get budgets" });
     }
   });
 
-  app.post("/api/budgets", async (req, res) => {
+  app.post("/api/budgets", isAuthenticated, async (req, res) => {
     try {
       const budget = insertBudgetSchema.parse(req.body);
-      const created = await storage.createBudget(budget);
+      const userId = (req.session as any).userId;
+      const created = await storage.createBudget({ ...budget, userId });
       res.status(201).json(created);
     } catch (error) {
       if (error instanceof ZodError) {
@@ -187,7 +189,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/budgets/:id", async (req, res) => {
+  app.patch("/api/budgets/:id", isAuthenticated, async (req, res) => {
     try {
       const { id } = req.params;
       const updates = insertBudgetSchema.partial().parse(req.body);
@@ -203,7 +205,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/budgets/:id", async (req, res) => {
+  app.delete("/api/budgets/:id", isAuthenticated, async (req, res) => {
     try {
       const { id } = req.params;
       const deleted = await storage.deleteBudget(id);
