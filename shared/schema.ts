@@ -73,6 +73,9 @@ export const budgets = pgTable("budgets", {
   limit: decimal("limit", { precision: 10, scale: 2 }).notNull(),
   spent: decimal("spent", { precision: 10, scale: 2 }).notNull().default("0"),
   userId: varchar("user_id"),
+  category: text("category"),
+  rationale: text("rationale"), // Explanation of why this amount was chosen
+  budgetType: varchar("budget_type", { length: 20 }).default("manual"), // manual, wizard-generated
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -188,3 +191,44 @@ export const transactionFiltersSchema = z.object({
 });
 
 export type TransactionFilters = z.infer<typeof transactionFiltersSchema>;
+
+// Budget Wizard Types
+export const budgetWizardSchema = z.object({
+  // Household information
+  relationship: z.enum(["single", "couple", "family"]),
+  dependents: z.enum(["no-kids", "kids-0-5", "kids-6-12", "teens-13-17"]),
+  adultsWorking: z.number().min(1).max(2),
+  
+  // Location
+  zipCode: z.string().optional(),
+  city: z.string().optional(),
+  state: z.string().optional(),
+  
+  // Income
+  netMonthlyIncome: z.number().positive(),
+  
+  // Housing
+  rentOrMortgage: z.number().nonnegative(),
+  utilities: z.number().nonnegative().optional(),
+  
+  // Transportation
+  transportType: z.enum(["car", "public", "mixed"]),
+  monthlyMiles: z.number().nonnegative().optional(), // For car
+  transitPassCost: z.number().nonnegative().optional(), // For public transit
+  
+  // Childcare
+  childcareType: z.enum(["none", "family", "family-care", "center"]).optional(),
+  childcareHours: z.enum(["part-time", "full-time"]).optional(),
+  
+  // Savings & Debt
+  emergencyFundMonths: z.number().min(1).max(6).default(3),
+  debtMinimums: z.number().nonnegative().default(0),
+  
+  // Subscriptions
+  streaming: z.number().nonnegative().default(0),
+  phone: z.number().nonnegative().default(0),
+  internet: z.number().nonnegative().default(0),
+  gym: z.number().nonnegative().default(0),
+});
+
+export type BudgetWizardData = z.infer<typeof budgetWizardSchema>;

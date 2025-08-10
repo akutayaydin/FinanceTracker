@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { CheckCircle, Circle, ArrowRight, ArrowLeft, Sparkles, Upload, Building2, Target, BarChart3, Zap } from "lucide-react";
 import { PlaidLink } from "@/components/PlaidLink";
 import FileUploadZone from "@/components/file-upload-zone";
+import { BudgetWizard } from "./budget-wizard";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -45,7 +46,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 
   // Mark onboarding as completed
   const completeOnboardingMutation = useMutation({
-    mutationFn: () => apiRequest("/api/user/onboarding-complete", {}, { method: "POST" }),
+    mutationFn: () => apiRequest("POST", "/api/user/onboarding-complete"),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       onComplete();
@@ -286,11 +287,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
               </div>
             ) : (
               <div className="max-w-lg mx-auto">
-                <FileUploadZone
-                  onUploadComplete={() => {
-                    queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
-                  }}
-                />
+                <FileUploadZone />
                 <div className="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
                   <div className="flex items-start">
                     <div className="flex-shrink-0">
@@ -343,7 +340,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                 <Button
                   onClick={() => {
                     // Trigger smart categorization
-                    apiRequest("/api/transactions/recategorize", {}, { method: "POST" })
+                    apiRequest("POST", "/api/transactions/recategorize")
                       .then(() => {
                         queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
                       });
@@ -362,47 +359,39 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
         );
 
       case "create-budget":
-        return (
+        return budgets.length > 0 ? (
           <div className="space-y-6">
             <div className="text-center">
-              <Target className="w-16 h-16 text-purple-600 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold mb-2">Create Your First Budget</h3>
+              <div className="w-20 h-20 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <CheckCircle className="w-10 h-10 text-white" />
+              </div>
+              <h3 className="text-xl font-semibold mb-2">Budget Created Successfully!</h3>
               <p className="text-gray-600 mb-6">
-                Set spending limits for different categories to track your financial goals and control expenses.
+                Your personalized budget is ready and will help you track spending and achieve your financial goals.
               </p>
             </div>
             
-            {budgets.length > 0 ? (
-              <div className="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
-                <CheckCircle className="w-12 h-12 text-green-600 mx-auto mb-3" />
-                <h4 className="font-semibold text-green-900 mb-2">Excellent! You have {budgets.length} budget(s) set up</h4>
-                <p className="text-green-700 text-sm">You're on track to meet your financial goals.</p>
-              </div>
-            ) : (
-              <div className="text-center space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-md mx-auto">
-                  <div className="bg-purple-50 p-4 rounded-lg text-center">
-                    <h4 className="font-semibold text-purple-900 mb-1">Monthly Budgets</h4>
-                    <p className="text-sm text-purple-700">Set limits for dining, transport, entertainment</p>
-                  </div>
-                  <div className="bg-blue-50 p-4 rounded-lg text-center">
-                    <h4 className="font-semibold text-blue-900 mb-1">Savings Goals</h4>
-                    <p className="text-sm text-blue-700">Track progress toward your financial targets</p>
-                  </div>
-                </div>
-                <Button
-                  onClick={() => window.location.href = '/budgets'}
-                  className="bg-gradient-to-r from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600 text-white"
-                >
-                  <Target className="w-5 h-5 mr-2" />
-                  Create My First Budget
-                </Button>
-                <p className="text-sm text-gray-500">
-                  You can create budgets later from the Budget Tracker page.
-                </p>
-              </div>
-            )}
+            <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl p-6 text-center max-w-md mx-auto">
+              <CheckCircle className="w-12 h-12 text-green-600 mx-auto mb-3" />
+              <h4 className="font-semibold text-green-900 mb-2">Perfect! {budgets.length} Budget Categories Set Up</h4>
+              <p className="text-green-700 text-sm">Your spending plan is personalized for your household and goals.</p>
+            </div>
           </div>
+        ) : (
+          <BudgetWizard 
+            onComplete={(generatedBudgets) => {
+              // Create budgets via API
+              Promise.all(
+                generatedBudgets.map(budget =>
+                  apiRequest("POST", "/api/budgets", budget)
+                )
+              ).then(() => {
+                queryClient.invalidateQueries({ queryKey: ["/api/budgets"] });
+                // Move to next step
+                setCurrentStep(currentStep + 1);
+              });
+            }}
+          />
         );
 
       case "explore-dashboard":
