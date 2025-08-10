@@ -3,7 +3,7 @@ import { transactions, budgets, goals, users, categories } from "@shared/schema"
 import { eq, and, gte, lte, like, or } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import type { 
-  User, InsertUser, Transaction, InsertTransaction, Category, InsertCategory, 
+  User, InsertUser, UpsertUser, Transaction, InsertTransaction, Category, InsertCategory, 
   Budget, InsertBudget, Goal, InsertGoal, TransactionFilters 
 } from "@shared/schema";
 import { defaultCategories } from "../client/src/lib/transaction-classifier";
@@ -13,6 +13,7 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  upsertUser(user: UpsertUser): Promise<User>;
 
   // Transaction methods
   getTransactions(userId?: string, filters?: TransactionFilters): Promise<Transaction[]>;
@@ -97,6 +98,21 @@ export class DatabaseStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const [user] = await db.insert(users).values(insertUser).returning();
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
     return user;
   }
 

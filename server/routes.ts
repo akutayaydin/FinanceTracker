@@ -1,12 +1,27 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertTransactionSchema, insertBudgetSchema, insertGoalSchema, transactionFiltersSchema } from "@shared/schema";
 import { z, ZodError } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Get all transactions with optional filters
-  app.get("/api/transactions", async (req, res) => {
+  // Setup authentication
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+  // Get all transactions with optional filters (protected route)
+  app.get("/api/transactions", isAuthenticated, async (req, res) => {
     try {
       const filters = transactionFiltersSchema.parse(req.query);
       const transactions = await storage.getTransactions(undefined, filters);
@@ -16,8 +31,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Create single transaction
-  app.post("/api/transactions", async (req, res) => {
+  // Create single transaction (protected route)
+  app.post("/api/transactions", isAuthenticated, async (req, res) => {
     try {
       console.log("Received transaction data:", JSON.stringify(req.body, null, 2));
       const transaction = insertTransactionSchema.parse(req.body);
@@ -36,8 +51,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Create multiple transactions (bulk upload)
-  app.post("/api/transactions/bulk", async (req, res) => {
+  // Create multiple transactions (bulk upload) (protected route)
+  app.post("/api/transactions/bulk", isAuthenticated, async (req, res) => {
     try {
       console.log("Received bulk upload data:", JSON.stringify(req.body, null, 2));
       const transactions = z.array(insertTransactionSchema).parse(req.body);
