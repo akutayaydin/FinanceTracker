@@ -382,6 +382,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Plaid Link Token endpoint
+  app.post("/api/plaid/link_token", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any)?.claims?.sub || (req.session as any)?.userId;
+      const { plaidClient, PLAID_PRODUCTS, PLAID_COUNTRY_CODES } = await import('./plaidClient');
+      
+      const response = await plaidClient.linkTokenCreate({
+        user: { client_user_id: userId },
+        client_name: "FinanceTracker",
+        products: PLAID_PRODUCTS,
+        country_codes: PLAID_COUNTRY_CODES,
+        language: 'en',
+      });
+      
+      res.json({ link_token: response.data.link_token });
+    } catch (error) {
+      console.error('Link token creation error:', error);
+      res.status(500).json({ error: "Failed to create link token" });
+    }
+  });
+
+  // Exchange public token for access token
+  app.post("/api/plaid/exchange_public_token", isAuthenticated, async (req, res) => {
+    try {
+      const { public_token } = req.body;
+      const userId = (req.user as any)?.claims?.sub || (req.session as any)?.userId;
+      const { plaidClient } = await import('./plaidClient');
+      
+      const response = await plaidClient.itemPublicTokenExchange({
+        public_token,
+      });
+
+      const accessToken = response.data.access_token;
+      
+      // Get account info from Plaid
+      const accountsResponse = await plaidClient.accountsGet({
+        access_token: accessToken,
+      });
+
+      // Store accounts in database
+      const createdAccounts = [];
+      for (const plaidAccount of accountsResponse.data.accounts) {
+        const account = await storage.createAccount({
+          userId,
+          externalAccountId: plaidAccount.account_id,
+          accessToken,
+          plaidAccountId: plaidAccount.account_id,
+          name: plaidAccount.name,
+          officialName: plaidAccount.official_name || plaidAccount.name,
+          type: plaidAccount.type,
+          subtype: plaidAccount.subtype || null,
+          mask: plaidAccount.mask || null,
+          currentBalance: plaidAccount.balances.current?.toString() || null,
+          availableBalance: plaidAccount.balances.available?.toString() || null,
+          connectionSource: 'plaid',
+        });
+        createdAccounts.push(account);
+      }
+
+      res.json({ accounts: createdAccounts });
+    } catch (error) {
+      console.error('Token exchange error:', error);
+      res.status(500).json({ error: "Failed to exchange token" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

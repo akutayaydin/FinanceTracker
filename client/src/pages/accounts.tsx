@@ -9,7 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { PlusCircle, RefreshCw, Building, CreditCard, Banknote, TrendingUp, AlertCircle } from "lucide-react";
+import { PlaidLink } from "@/components/PlaidLink";
+import { PlusCircle, RefreshCw, Building, CreditCard, Banknote, TrendingUp, AlertCircle, Link } from "lucide-react";
 import type { Account, Institution } from "@shared/schema";
 
 export function AccountsPage() {
@@ -139,14 +140,25 @@ export function AccountsPage() {
           <p className="text-slate-600">Manage your bank accounts, credit cards, and investments</p>
         </div>
         
-        <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-          <DialogTrigger asChild>
-            <Button className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700">
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Link Account
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-md">
+        <div className="flex gap-2">
+          <PlaidLink 
+            className="bg-gradient-to-r from-green-500 to-blue-600 hover:from-green-600 hover:to-blue-700"
+            onSuccess={() => {
+              toast({
+                title: "Accounts Connected!",
+                description: "Your bank accounts have been successfully linked",
+              });
+            }}
+          />
+          
+          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline">
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add Manually
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle>Add New Account</DialogTitle>
             </DialogHeader>
@@ -224,8 +236,9 @@ export function AccountsPage() {
                 {addAccountMutation.isPending ? "Adding..." : "Add Account"}
               </Button>
             </div>
-          </DialogContent>
-        </Dialog>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
       {/* Account Summary Cards */}

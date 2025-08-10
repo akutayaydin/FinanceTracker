@@ -135,7 +135,6 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTransactions(userId?: string, filters?: TransactionFilters): Promise<Transaction[]> {
-    let query = db.select().from(transactions);
     const conditions = [];
 
     if (userId) {
@@ -167,11 +166,14 @@ export class DatabaseStorage implements IStorage {
       );
     }
 
-    if (conditions.length > 0) {
-      query = query.where(and(...conditions));
-    }
+    const whereCondition = conditions.length > 0 ? and(...conditions) : undefined;
 
-    const results = await query.orderBy(sql`${transactions.date} DESC`);
+    const results = await db
+      .select()
+      .from(transactions)
+      .where(whereCondition)
+      .orderBy(sql`${transactions.date} DESC`);
+    
     return results;
   }
 
@@ -409,17 +411,88 @@ export class DatabaseStorage implements IStorage {
   }
 
   async syncAccount(accountId: string): Promise<{ success: boolean; message: string }> {
-    // TODO: Implement actual API sync with Plaid/Teller
-    // For now, just update the lastSyncAt timestamp
-    const updated = await this.updateAccount(accountId, {
-      lastSyncAt: new Date(),
-    });
-    
-    if (updated) {
-      return { success: true, message: "Account sync completed successfully" };
-    } else {
-      return { success: false, message: "Account not found or sync failed" };
+    try {
+      const account = await this.getAccount(accountId);
+      if (!account) {
+        return { success: false, message: "Account not found" };
+      }
+
+      // If account has no access token, it's manually created
+      if (!account.accessToken) {
+        await this.updateAccount(accountId, { lastSyncAt: new Date() });
+        return { success: true, message: "Manual account updated" };
+      }
+
+      // Sync with Plaid API
+      const { plaidClient } = await import('./plaidClient');
+      
+      // Get account balances
+      const balanceResponse = await plaidClient.accountsBalanceGet({
+        access_token: account.accessToken,
+      });
+
+      if (balanceResponse.data.accounts.length > 0) {
+        const plaidAccount = balanceResponse.data.accounts[0];
+        const balance = plaidAccount.balances.current || plaidAccount.balances.available;
+        
+        await this.updateAccount(accountId, {
+          currentBalance: balance?.toString() || null,
+          lastSyncAt: new Date(),
+        });
+
+        // Sync recent transactions
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+        
+        const transactionsResponse = await plaidClient.transactionsGet({
+          access_token: account.accessToken,
+          start_date: thirtyDaysAgo.toISOString().split('T')[0],
+          end_date: new Date().toISOString().split('T')[0],
+        });
+
+        // Store new transactions
+        for (const plaidTx of transactionsResponse.data.transactions) {
+          const existingTx = await this.getTransactionByExternalId(plaidTx.transaction_id);
+          
+          if (!existingTx) {
+            await this.createTransaction({
+              userId: account.userId,
+              accountId: accountId,
+              externalTransactionId: plaidTx.transaction_id,
+              rawAmount: (-plaidTx.amount).toString(), // Plaid uses negative for outgoing
+              amount: Math.abs(plaidTx.amount).toString(),
+              description: plaidTx.name,
+              merchant: plaidTx.merchant_name || undefined,
+              category: plaidTx.category?.[0] || 'Other',
+              type: plaidTx.amount > 0 ? 'expense' : 'income',
+              date: new Date(plaidTx.date),
+              source: 'plaid',
+            });
+          }
+        }
+
+        return { 
+          success: true, 
+          message: `Synced ${transactionsResponse.data.transactions.length} transactions` 
+        };
+      }
+      
+      return { success: false, message: "No account data found" };
+    } catch (error) {
+      console.error('Plaid sync error:', error);
+      return { 
+        success: false, 
+        message: `Sync failed: ${error instanceof Error ? error.message : 'Unknown error'}` 
+      };
     }
+  }
+
+  async getTransactionByExternalId(externalId: string): Promise<Transaction | undefined> {
+    const [transaction] = await db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.externalTransactionId, externalId));
+    return transaction || undefined;
   }
 }
 

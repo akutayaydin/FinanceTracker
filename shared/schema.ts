@@ -20,6 +20,8 @@ export const accounts = pgTable("accounts", {
   userId: varchar("user_id").notNull(),
   institutionId: varchar("institution_id"),
   externalAccountId: text("external_account_id"), // Plaid/Teller account ID
+  accessToken: text("access_token"), // Plaid access token
+  plaidAccountId: text("plaid_account_id"), // Plaid-specific account ID
   name: text("name").notNull(),
   officialName: text("official_name"),
   type: varchar("type", { length: 50 }).notNull(), // checking, savings, credit, loan, investment
