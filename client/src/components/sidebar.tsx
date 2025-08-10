@@ -58,6 +58,13 @@ const navigation = [
     description: "Import CSV files" 
   },
   { 
+    name: "Uploaded Data", 
+    href: "/uploaded-data", 
+    icon: List, 
+    description: "View imported CSV transactions",
+    badge: "Debug View"
+  },
+  { 
     name: "Financial Goals", 
     href: "/goals", 
     icon: Target, 

@@ -607,6 +607,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Debug endpoint to check user association with transactions
+  app.get("/api/debug/transactions", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      console.log(`Debug: Current user ID from request: ${userId}`);
+      
+      // Get all transactions without user filtering for debug
+      const debugQuery = await db.select().from(transactions).orderBy(transactions.date);
+      const allTransactions = debugQuery;
+      console.log(`Debug: Total transactions in database: ${allTransactions.length}`);
+      
+      // Count by user ID
+      const userCounts = allTransactions.reduce((acc: any, tx: any) => {
+        acc[tx.userId || 'null'] = (acc[tx.userId || 'null'] || 0) + 1;
+        return acc;
+      }, {});
+      console.log('Debug: Transactions by user ID:', userCounts);
+      
+      // Get recent 20 transactions
+      const recentTxs = allTransactions
+        .sort((a: any, b: any) => new Date(b.createdAt || b.date).getTime() - new Date(a.createdAt || a.date).getTime())
+        .slice(0, 20);
+      
+      res.set({
+        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0',
+        'Surrogate-Control': 'no-store',
+      });
+      
+      res.json({
+        currentUserId: userId,
+        totalTransactions: allTransactions.length,
+        transactionsByUser: userCounts,
+        recentTransactions: recentTxs
+      });
+    } catch (error) {
+      console.error("Debug endpoint error:", error);
+      res.status(500).json({ message: "Debug query failed" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

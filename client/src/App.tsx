@@ -17,6 +17,7 @@ import Goals from "@/pages/goals";
 import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
 import { AccountsPage } from "@/pages/accounts";
+import UploadedDataPage from "@/pages/uploaded-data";
 import Sidebar from "@/components/sidebar";
 import { OnboardingWizard } from "@/components/onboarding-wizard";
 
@@ -59,6 +60,7 @@ function Router() {
           <Switch>
             <Route path="/" component={Dashboard} />
             <Route path="/upload" component={Upload} />
+            <Route path="/uploaded-data" component={UploadedDataPage} />
             <Route path="/dashboard" component={Dashboard} />
             <Route path="/accounts" component={AccountsPage} />
             <Route path="/transactions" component={Transactions} />
