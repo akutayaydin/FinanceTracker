@@ -11,6 +11,16 @@ UI/UX Design Preference: Clear, intuitive interfaces with prominent call-to-acti
 
 ## Recent Changes
 
+### Modern Landing Page Redesign & Net Worth Fix (August 10, 2025)
+- Completely redesigned landing page with modern, intuitive design showcasing all implemented features
+- Added comprehensive feature showcase with 6 core features and 12 advanced capabilities
+- Implemented gradient designs, hover animations, and professional visual hierarchy
+- Featured highlights: AI-powered insights, Mint-style dashboard, real bank integration, smart budget wizard, deep analytics, and CSV import
+- Added advanced features grid showing institutional-grade capabilities (savings tracking, trend analysis, merchant analysis, etc.)
+- Included social proof section, multiple call-to-action areas, and professional footer
+- Fixed critical net worth calculation bug by updating from `account.balance` to `account.currentBalance` field
+- Net worth now displays correctly on Overview dashboard matching Connected Accounts page data
+
 ### Mint-Style Comprehensive Overview Dashboard (August 10, 2025)
 - Implemented complete Mint-inspired overview dashboard with account snapshots and financial insights
 - Added left sidebar with accounts grouped by type (Cash, Credit Cards, Savings, Investments)
