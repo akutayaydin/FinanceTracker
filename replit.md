@@ -11,6 +11,15 @@ UI/UX Design Preference: Clear, intuitive interfaces with prominent call-to-acti
 
 ## Recent Changes
 
+### Critical CSV Upload Fix - User ID Association (August 10, 2025)
+- Fixed major issue where CSV uploads weren't associating transactions with correct user accounts
+- Enhanced bulk upload endpoint to automatically assign authenticated user ID to all uploaded transactions
+- Resolved caching issues preventing display of fresh uploaded data with comprehensive cache-busting headers
+- Added debug endpoint and "Uploaded Data" page for troubleshooting CSV upload issues
+- Fixed date formatting errors in transaction display components
+- CSV upload system now fully functional - transactions properly linked to user accounts and displayed immediately
+- Successfully tested with Chase bank CSV format showing proper categorization and data association
+
 ### Comprehensive Overview Dashboard Enhancement (August 10, 2025)
 - Created entirely new smart overview dashboard with dynamic charts and AI-powered insights
 - Added time-series analysis with 3/6/12 month trend views showing income vs expenses over time
