@@ -209,7 +209,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           transaction.merchant || undefined
         );
 
-        console.log(`Analyzing transaction: "${transaction.description}" | Current: "${transaction.category}" | Suggested: "${categorization.category}" | Confidence: ${categorization.confidence} | Type: ${categorization.type}`);
+        console.log(`Analyzing transaction: "${transaction.description}" | Current: "${transaction.category}" | Suggested: "${categorization.category}" | Confidence: ${categorization.confidence} | Type: ${categorization.type} | Amount: ${amountForCategorization}`);
 
         // Update if:
         // 1. Transaction has no category or generic category, OR

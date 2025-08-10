@@ -33,7 +33,7 @@ export const CATEGORY_TAXONOMY: CategoryTaxonomy[] = [
     rules: [
       {
         category: 'Tips/Gig',
-        keywords: ['uber', 'lyft', 'doordash', 'grubhub', 'instacart', 'freelance', 'gig', 'tips'],
+        keywords: ['doordash', 'grubhub', 'instacart', 'freelance', 'gig', 'tips', 'upwork', 'fiverr'],
         priority: 9
       }
     ]
@@ -119,8 +119,8 @@ export const CATEGORY_TAXONOMY: CategoryTaxonomy[] = [
     rules: [
       {
         category: 'Transport > Rideshare',
-        keywords: ['uber', 'lyft', 'rideshare', 'taxi', 'cab'],
-        priority: 9
+        keywords: ['uber', 'lyft', 'rideshare', 'taxi', 'cab', 'uber trip', 'lyft ride'],
+        priority: 10  // Higher priority than Tips/Gig
       }
     ]
   },
@@ -334,6 +334,9 @@ export class TransactionCategorizer {
   } {
     const searchText = `${description} ${merchant || ''}`.toLowerCase();
     
+    // Store all potential matches to pick the best one
+    const potentialMatches = [];
+    
     for (const rule of this.rules) {
       let matches = 0;
       let totalChecks = 0;
@@ -368,12 +371,26 @@ export class TransactionCategorizer {
           t.rules.some(r => r.category === rule.category)
         );
         
-        return {
+        potentialMatches.push({
           category: rule.category,
           confidence,
-          type: taxonomy?.type || 'EXPENSE'
-        };
+          type: taxonomy?.type || 'EXPENSE',
+          priority: rule.priority || 0
+        });
       }
+    }
+    
+    // If we have matches, pick the best one based on priority and confidence
+    if (potentialMatches.length > 0) {
+      // Sort by priority first, then by confidence
+      potentialMatches.sort((a, b) => {
+        if (a.priority !== b.priority) {
+          return b.priority - a.priority; // Higher priority first
+        }
+        return b.confidence - a.confidence; // Higher confidence first
+      });
+      
+      return potentialMatches[0];
     }
 
     // Default categorization based on amount and context
