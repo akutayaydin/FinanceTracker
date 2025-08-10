@@ -859,26 +859,125 @@ function SubscriptionsStep({ onComplete, initialData }: any) {
 }
 
 function ReviewStep({ wizardData, onComplete }: { wizardData: BudgetWizardData; onComplete: any }) {
-  // This would show the generated budget preview
-  // For now, just continue
+  const generateBudget = (data: BudgetWizardData) => {
+    // Budget generation algorithm based on 50/30/20 rule with adjustments
+    const monthlyIncome = data.netMonthlyIncome;
+    const housing = data.rentOrMortgage + (data.utilities || estimateUtilities(data.state));
+    const groceries = estimateGroceries(data.relationship, data.dependents);
+    const healthcare = estimateHealthcare(data.relationship, data.dependents);
+    
+    // Transportation costs
+    let transport = 0;
+    if (data.transportType === "car") {
+      const miles = data.monthlyMiles || 900;
+      transport = calculateCarCosts(miles).total;
+    } else if (data.transportType === "public") {
+      transport = data.transitPassCost || estimateTransitCost(data.state);
+    } else {
+      const carCost = calculateCarCosts((data.monthlyMiles || 600) * 0.7);
+      const transitCost = (data.transitPassCost || estimateTransitCost(data.state)) * 0.3;
+      transport = carCost.total + transitCost;
+    }
+
+    // Childcare costs
+    let childcare = 0;
+    if (data.dependents !== "no-kids" && data.childcareType && data.childcareType !== "none") {
+      childcare = estimateChildcareCost(data.childcareType, data.childcareHours || "full-time", data.state);
+    }
+
+    const subscriptions = (data.streaming || 0) + (data.phone || 0) + (data.internet || 0) + (data.gym || 0);
+    const emergencyTarget = monthlyIncome * data.emergencyFundMonths;
+    const emergencyMonthly = emergencyTarget / 12;
+
+    const budgetItems = [
+      { name: "Housing", amount: housing, category: "Needs" },
+      { name: "Groceries", amount: groceries, category: "Needs" },
+      { name: "Transportation", amount: transport, category: "Needs" },
+      { name: "Healthcare", amount: healthcare, category: "Needs" },
+      ...(childcare > 0 ? [{ name: "Childcare", amount: childcare, category: "Needs" }] : []),
+      ...(data.debtMinimums > 0 ? [{ name: "Debt Payments", amount: data.debtMinimums, category: "Needs" }] : []),
+      { name: "Emergency Fund", amount: emergencyMonthly, category: "Savings" },
+      ...(subscriptions > 0 ? [{ name: "Subscriptions", amount: subscriptions, category: "Wants" }] : []),
+    ];
+
+    const totalNeeds = budgetItems.filter(item => item.category === "Needs").reduce((sum, item) => sum + item.amount, 0);
+    const remainingForWants = Math.max(0, monthlyIncome - totalNeeds - emergencyMonthly);
+    
+    if (remainingForWants > 0) {
+      budgetItems.push(
+        { name: "Dining Out", amount: Math.round(remainingForWants * 0.4), category: "Wants" },
+        { name: "Entertainment & Shopping", amount: Math.round(remainingForWants * 0.6), category: "Wants" }
+      );
+    }
+
+    return {
+      items: budgetItems,
+      totalIncome: monthlyIncome,
+      totalNeeds,
+      totalWants: remainingForWants + subscriptions,
+      totalSavings: emergencyMonthly
+    };
+  };
+
+  const budget = generateBudget(wizardData);
+  const housingBurden = (wizardData.rentOrMortgage + (wizardData.utilities || 0)) / wizardData.netMonthlyIncome * 100;
+
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <CheckCircle className="w-5 h-5" />
-          Review Your Budget
+          Your Personalized Budget
         </CardTitle>
       </CardHeader>
-      <CardContent>
-        <p className="text-gray-600 mb-6">
-          Based on your responses, we've created a personalized budget using the 50/30/20 framework 
-          with adjustments for your specific situation.
-        </p>
+      <CardContent className="space-y-6">
+        <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-lg p-4">
+          <h4 className="font-semibold text-green-900 mb-2">Monthly Budget Summary</h4>
+          <div className="grid grid-cols-3 gap-4 text-sm">
+            <div className="text-center">
+              <div className="font-semibold text-green-800">${budget.totalNeeds.toLocaleString()}</div>
+              <div className="text-green-600">Needs</div>
+            </div>
+            <div className="text-center">
+              <div className="font-semibold text-blue-800">${budget.totalWants.toLocaleString()}</div>
+              <div className="text-blue-600">Wants</div>
+            </div>
+            <div className="text-center">
+              <div className="font-semibold text-purple-800">${budget.totalSavings.toLocaleString()}</div>
+              <div className="text-purple-600">Savings</div>
+            </div>
+          </div>
+        </div>
+
+        {housingBurden > 30 && (
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-yellow-600" />
+              <span className="text-sm text-yellow-800">Housing costs are {housingBurden.toFixed(1)}% of income (above recommended 30%)</span>
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-3">
+          <h5 className="font-medium">Budget Categories ({budget.items.length} categories)</h5>
+          <div className="max-h-48 overflow-y-auto space-y-2">
+            {budget.items.map((item, index) => (
+              <div key={index} className="flex justify-between items-center py-2 px-3 bg-gray-50 rounded">
+                <span className="text-sm font-medium">{item.name}</span>
+                <div className="text-right">
+                  <div className="font-semibold">${item.amount.toLocaleString()}</div>
+                  <div className="text-xs text-gray-500">{item.category}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <Button 
           onClick={() => onComplete({})}
-          className="w-full"
+          className="w-full bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700"
         >
-          Create Budget
+          Save My Budget
         </Button>
       </CardContent>
     </Card>
