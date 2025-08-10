@@ -220,7 +220,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           categorization.category !== transaction.category
         );
 
-        if (shouldUpdate && categorization.confidence > 0.1) {
+        if (shouldUpdate && categorization.confidence >= 0.1) {
           await storage.updateTransaction(transaction.id, {
             category: categorization.category
           });

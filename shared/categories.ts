@@ -95,7 +95,7 @@ export const CATEGORY_TAXONOMY: CategoryTaxonomy[] = [
     rules: [
       {
         category: 'Dining',
-        keywords: ['restaurant', 'cafe', 'coffee', 'starbucks', 'mcdonalds', 'burger', 'pizza', 'food', 'dining'],
+        keywords: ['restaurant', 'cafe', 'coffee', 'starbucks', 'mcdonald', 'burger', 'pizza', 'food', 'dining', 'kfc', 'subway', 'taco bell', 'chipotle'],
         priority: 8
       }
     ]
@@ -372,8 +372,9 @@ export class TransactionCategorizer {
       }
     }
 
-    // Default categorization based on amount
-    if (amount > 0) {
+    // Default categorization - don't assume income based on positive amount
+    // Most transactions in personal finance are expenses
+    if (amount > 1000) { // Large positive amounts might be income
       return {
         category: 'Other Income',
         confidence: 0.1,
