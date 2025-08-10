@@ -123,22 +123,16 @@ export async function setupAuth(app: Express) {
   passport.deserializeUser((user: Express.User, cb) => cb(null, user));
 
   app.get("/api/login", (req, res, next) => {
-    // Force account selection by clearing any existing session first
+    // Clear any existing user authentication but keep session for OAuth flow
     req.logout((err) => {
       if (err) {
         console.error('Logout error during login:', err);
       }
-      // Clear session completely
-      req.session.destroy((sessionErr) => {
-        if (sessionErr) {
-          console.error('Session destroy error:', sessionErr);
-        }
-        // Now authenticate with forced account selection
-        passport.authenticate(`replitauth:${req.hostname}`, {
-          prompt: "select_account login consent",
-          scope: ["openid", "email", "profile", "offline_access"],
-        })(req, res, next);
-      });
+      // Authenticate with forced account selection
+      passport.authenticate(`replitauth:${req.hostname}`, {
+        prompt: "select_account login consent",
+        scope: ["openid", "email", "profile", "offline_access"],
+      })(req, res, next);
     });
   });
 
