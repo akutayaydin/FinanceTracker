@@ -74,13 +74,20 @@ export default function MintStyleOverview({ className }: MintStyleOverviewProps)
     return acc;
   }, {} as Record<string, { accounts: Account[], total: number, count: number }>);
 
-  // Calculate net worth with proper debugging
+  // Calculate net worth with proper debugging and field handling
   const netWorth = accounts.reduce((total, account) => {
-    const balance = parseFloat(account.balance || '0');
+    // Try different possible balance field names
+    const balanceValue = account.balance || account.currentBalance || account.availableBalance || '0';
+    const balance = parseFloat(balanceValue.toString());
+    
     console.log('Net Worth Debug:', { 
       accountName: account.name, 
       type: account.type, 
+      rawAccount: account, // Full account object to see all fields
       balance: account.balance,
+      currentBalance: account.currentBalance,
+      availableBalance: account.availableBalance,
+      finalBalance: balanceValue,
       parsedBalance: balance,
       isCredit: account.type === 'credit_card'
     });
