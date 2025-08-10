@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Search, Download, TrendingUp, TrendingDown } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Search, Download, TrendingUp, TrendingDown, Edit3, Save, X, Trash2 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/financial-utils";
+import { useToast } from "@/hooks/use-toast";
 import type { Transaction, TransactionFilters } from "@shared/schema";
 
 interface TransactionsTableProps {
@@ -16,7 +18,17 @@ interface TransactionsTableProps {
 export default function TransactionsTable({ limit, showFilters = false }: TransactionsTableProps) {
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState<Partial<Transaction>>({});
   const pageSize = limit || 10;
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const categories = [
+    "Food & Dining", "Transportation", "Utilities", "Entertainment", 
+    "Healthcare", "Shopping", "Salary", "Freelance", "Investment", 
+    "Groceries", "Gas", "Transport", "Subscriptions", "Insurance", "Other"
+  ];
 
   const { data: transactions, isLoading } = useQuery({
     queryKey: ["/api/transactions", { search }],
@@ -28,6 +40,74 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
       return response.json();
     },
   });
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, ...updates }: { id: string } & Partial<Transaction>) => {
+      const response = await fetch(`/api/transactions/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updates),
+      });
+      if (!response.ok) throw new Error("Failed to update transaction");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/analytics/summary"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/analytics/categories"] });
+      setEditingId(null);
+      setEditForm({});
+      toast({ title: "Success", description: "Transaction updated successfully!" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to update transaction", variant: "destructive" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await fetch(`/api/transactions/${id}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) throw new Error("Failed to delete transaction");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/analytics/summary"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/analytics/categories"] });
+      toast({ title: "Success", description: "Transaction deleted successfully!" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete transaction", variant: "destructive" });
+    },
+  });
+
+  const startEdit = (transaction: Transaction) => {
+    setEditingId(transaction.id);
+    setEditForm({
+      description: transaction.description,
+      merchant: transaction.merchant,
+      category: transaction.category,
+      amount: transaction.amount,
+      type: transaction.type,
+    });
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditForm({});
+  };
+
+  const saveEdit = () => {
+    if (!editingId) return;
+    updateMutation.mutate({ id: editingId, ...editForm });
+  };
+
+  const deleteTransaction = (id: string) => {
+    if (confirm("Are you sure you want to delete this transaction?")) {
+      deleteMutation.mutate(id);
+    }
+  };
 
   const handleExport = () => {
     if (!transactions) return;
@@ -132,39 +212,132 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Category</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Amount</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Type</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-slate-200">
-                {paginatedTransactions.map((transaction: Transaction) => (
-                  <tr key={transaction.id} className="hover:bg-slate-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
-                      {formatDate(new Date(transaction.date))}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
-                      {transaction.description}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <Badge variant="secondary" className={getCategoryColor(transaction.category)}>
-                        {transaction.category}
-                      </Badge>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <span className={transaction.type === "income" ? "text-financial-income" : "text-financial-expense"}>
-                        {transaction.type === "income" ? "+" : "-"}{formatCurrency(Math.abs(parseFloat(transaction.amount)))}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="inline-flex items-center text-sm text-slate-600">
-                        {transaction.type === "income" ? (
-                          <TrendingUp className="w-4 h-4 text-financial-income mr-1" />
+                {paginatedTransactions.map((transaction: Transaction) => {
+                  const isEditing = editingId === transaction.id;
+                  return (
+                    <tr key={transaction.id} className="hover:bg-slate-50">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
+                        {formatDate(new Date(transaction.date))}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
+                        {isEditing ? (
+                          <Input
+                            value={editForm.description || ""}
+                            onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                            className="w-full"
+                          />
                         ) : (
-                          <TrendingDown className="w-4 h-4 text-financial-expense mr-1" />
+                          transaction.description
                         )}
-                        {transaction.type === "income" ? "Income" : "Expense"}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        {isEditing ? (
+                          <Select
+                            value={editForm.category || ""}
+                            onValueChange={(value) => setEditForm({ ...editForm, category: value })}
+                          >
+                            <SelectTrigger className="w-full">
+                              <SelectValue placeholder="Select category" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {categories.map((category) => (
+                                <SelectItem key={category} value={category}>
+                                  {category}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <Badge variant="secondary" className={getCategoryColor(transaction.category)}>
+                            {transaction.category}
+                          </Badge>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        {isEditing ? (
+                          <Input
+                            type="number"
+                            step="0.01"
+                            value={editForm.amount || ""}
+                            onChange={(e) => setEditForm({ ...editForm, amount: e.target.value })}
+                            className="w-full"
+                          />
+                        ) : (
+                          <span className={transaction.type === "income" ? "text-financial-income" : "text-financial-expense"}>
+                            {transaction.type === "income" ? "+" : "-"}{formatCurrency(Math.abs(parseFloat(transaction.amount)))}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        {isEditing ? (
+                          <Select
+                            value={editForm.type || ""}
+                            onValueChange={(value) => setEditForm({ ...editForm, type: value as "income" | "expense" })}
+                          >
+                            <SelectTrigger className="w-full">
+                              <SelectValue placeholder="Select type" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="income">Income</SelectItem>
+                              <SelectItem value="expense">Expense</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <span className="inline-flex items-center text-sm text-slate-600">
+                            {transaction.type === "income" ? (
+                              <TrendingUp className="w-4 h-4 text-financial-income mr-1" />
+                            ) : (
+                              <TrendingDown className="w-4 h-4 text-financial-expense mr-1" />
+                            )}
+                            {transaction.type === "income" ? "Income" : "Expense"}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        {isEditing ? (
+                          <div className="flex space-x-2">
+                            <Button
+                              size="sm"
+                              onClick={saveEdit}
+                              disabled={updateMutation.isPending}
+                            >
+                              <Save className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={cancelEdit}
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="flex space-x-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => startEdit(transaction)}
+                            >
+                              <Edit3 className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => deleteTransaction(transaction.id)}
+                              disabled={deleteMutation.isPending}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
