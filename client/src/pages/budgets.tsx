@@ -17,6 +17,8 @@ export default function BudgetsPage() {
   const [newBudget, setNewBudget] = useState({ name: "", limit: "" });
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingSpent, setEditingSpent] = useState<{ [id: string]: string }>({});
+  const [editingBudget, setEditingBudget] = useState<{ [id: string]: { name: string; limit: string } }>({});
+  const [editMode, setEditMode] = useState<{ [id: string]: 'spent' | 'budget' }>({});
 
   const { data: budgets = [], isLoading } = useQuery({
     queryKey: ["/api/budgets"],
@@ -76,7 +78,7 @@ export default function BudgetsPage() {
   });
 
   const updateBudgetMutation = useMutation({
-    mutationFn: async ({ id, ...updates }: { id: string; spent?: string }) => {
+    mutationFn: async ({ id, ...updates }: { id: string; spent?: string; name?: string; limit?: string }) => {
       const response = await fetch(`/api/budgets/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -89,6 +91,8 @@ export default function BudgetsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/budgets"] });
       setEditingId(null);
       setEditingSpent({});
+      setEditingBudget({});
+      setEditMode({});
     },
   });
 
@@ -127,6 +131,48 @@ export default function BudgetsPage() {
     });
   };
 
+  const handleUpdateBudget = (id: string) => {
+    const budgetData = editingBudget[id];
+    if (!budgetData || !budgetData.name || !budgetData.limit) return;
+    
+    const limit = parseFloat(budgetData.limit);
+    if (isNaN(limit) || limit <= 0) return;
+    
+    updateBudgetMutation.mutate({
+      id,
+      name: budgetData.name,
+      limit: limit.toString(),
+    });
+  };
+
+  const startEditingBudget = (budget: Budget) => {
+    setEditingId(budget.id);
+    setEditMode({ ...editMode, [budget.id]: 'budget' });
+    setEditingBudget({
+      ...editingBudget,
+      [budget.id]: {
+        name: budget.name,
+        limit: budget.limit
+      }
+    });
+  };
+
+  const startEditingSpent = (budget: Budget) => {
+    setEditingId(budget.id);
+    setEditMode({ ...editMode, [budget.id]: 'spent' });
+    setEditingSpent({
+      ...editingSpent,
+      [budget.id]: budget.spent
+    });
+  };
+
+  const cancelEditing = (id: string) => {
+    setEditingId(null);
+    setEditingSpent({});
+    setEditingBudget({});
+    setEditMode({});
+  };
+
   if (isLoading) {
     return (
       <div className="container mx-auto p-6">
@@ -159,7 +205,7 @@ export default function BudgetsPage() {
         <CardContent>
           <div className="text-2xl font-bold">{currency(budgetSummary.totalBudget)}</div>
           <p className="text-xs text-muted-foreground">
-            Across {budgets.length} categories
+            Across {(budgets as Budget[]).length} categories
           </p>
         </CardContent>
       </Card>
@@ -353,7 +399,7 @@ export default function BudgetsPage() {
           </Card>
 
           {/* Budget list */}
-          {budgets.length === 0 ? (
+          {(budgets as Budget[]).length === 0 ? (
             <Card>
               <CardContent className="p-8 text-center">
                 <p className="text-muted-foreground">
@@ -379,7 +425,8 @@ export default function BudgetsPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => setEditingId(budget.id)}
+                            onClick={() => startEditingBudget(budget)}
+                            title="Edit budget name and limit"
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
@@ -428,46 +475,101 @@ export default function BudgetsPage() {
                         {Math.round(percentage)}% used
                       </div>
 
-                      {/* Edit spent amount */}
+                      {/* Edit budget or spent amount */}
                       {editingId === budget.id ? (
+                        editMode[budget.id] === 'budget' ? (
+                          // Edit budget name and limit
+                          <div className="space-y-2">
+                            <Input
+                              placeholder="Budget name"
+                              value={editingBudget[budget.id]?.name || ''}
+                              onChange={(e) => setEditingBudget({
+                                ...editingBudget,
+                                [budget.id]: {
+                                  ...editingBudget[budget.id],
+                                  name: e.target.value
+                                }
+                              })}
+                            />
+                            <Input
+                              placeholder="Budget limit"
+                              type="number"
+                              value={editingBudget[budget.id]?.limit || ''}
+                              onChange={(e) => setEditingBudget({
+                                ...editingBudget,
+                                [budget.id]: {
+                                  ...editingBudget[budget.id],
+                                  limit: e.target.value
+                                }
+                              })}
+                            />
+                            <div className="flex gap-2">
+                              <Button
+                                size="sm"
+                                onClick={() => handleUpdateBudget(budget.id)}
+                                disabled={updateBudgetMutation.isPending}
+                                className="flex-1"
+                              >
+                                {updateBudgetMutation.isPending ? "Saving..." : "Save Budget"}
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => cancelEditing(budget.id)}
+                                className="flex-1"
+                              >
+                                Cancel
+                              </Button>
+                            </div>
+                          </div>
+                        ) : (
+                          // Edit spent amount
+                          <div className="flex gap-2">
+                            <Input
+                              placeholder="Update spent amount"
+                              type="number"
+                              value={editingSpent[budget.id] || spent.toString()}
+                              onChange={(e) => setEditingSpent({ 
+                                ...editingSpent, 
+                                [budget.id]: e.target.value 
+                              })}
+                              className="flex-1"
+                            />
+                            <Button
+                              size="sm"
+                              onClick={() => handleUpdateSpent(budget.id)}
+                              disabled={updateBudgetMutation.isPending}
+                            >
+                              Save
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => cancelEditing(budget.id)}
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        )
+                      ) : (
                         <div className="flex gap-2">
-                          <Input
-                            placeholder="Update spent amount"
-                            type="number"
-                            value={editingSpent[budget.id] || spent.toString()}
-                            onChange={(e) => setEditingSpent({ 
-                              ...editingSpent, 
-                              [budget.id]: e.target.value 
-                            })}
-                            className="flex-1"
-                          />
                           <Button
+                            variant="outline"
                             size="sm"
-                            onClick={() => handleUpdateSpent(budget.id)}
-                            disabled={updateBudgetMutation.isPending}
+                            className="flex-1"
+                            onClick={() => startEditingSpent(budget)}
                           >
-                            Save
+                            Update Spent
                           </Button>
                           <Button
-                            size="sm"
                             variant="outline"
-                            onClick={() => {
-                              setEditingId(null);
-                              setEditingSpent({});
-                            }}
+                            size="sm"
+                            className="flex-1"
+                            onClick={() => startEditingBudget(budget)}
                           >
-                            Cancel
+                            Edit Budget
                           </Button>
                         </div>
-                      ) : (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="w-full"
-                          onClick={() => setEditingId(budget.id)}
-                        >
-                          Update Spent Amount
-                        </Button>
                       )}
                     </CardContent>
                   </Card>
