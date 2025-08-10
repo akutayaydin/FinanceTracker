@@ -66,45 +66,14 @@ export default function OverviewDashboard() {
     queryKey: ["/api/accounts"],
   });
 
-  // Early loading state
-  if (transactionsLoading) {
-    return (
-      <div className="space-y-6">
-        <div className="text-center py-12">
-          <div className="text-lg font-medium text-gray-600">Loading your financial data...</div>
-        </div>
-      </div>
-    );
-  }
+  // Calculate key metrics (always call this hook)
+  const { totalIncome, totalExpenses, netIncome } = useMemo(() => {
+    if (!transactions || (transactions as any[]).length === 0) {
+      return { totalIncome: 0, totalExpenses: 0, netIncome: 0 };
+    }
+    return calculateProfitLoss(transactions as any[], defaultCategories);
+  }, [transactions]);
 
-  // Error state
-  if (transactionsError) {
-    return (
-      <div className="space-y-6">
-        <div className="text-center py-12">
-          <div className="text-lg font-medium text-red-600">Unable to load transaction data</div>
-          <div className="text-sm text-gray-500 mt-2">
-            {transactionsError instanceof Error ? transactionsError.message : "Please try logging in again"}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Calculate key metrics
-  const { totalIncome, totalExpenses, netIncome } = calculateProfitLoss(transactions as any[], defaultCategories);
-  
-  // Debug logging to see what we're working with
-  if ((transactions as any[]).length > 0) {
-    console.log("Overview Dashboard Data:", {
-      transactionsCount: (transactions as any[]).length,
-      sampleTransaction: (transactions as any[])[0],
-      budgetsCount: (budgets as any[]).length,
-      accountsCount: (accounts as any[]).length,
-      calculatedMetrics: { totalIncome, totalExpenses, netIncome }
-    });
-  }
-  
   // Time series data for trends
   const timeSeriesData = useMemo(() => {
     const now = new Date();
