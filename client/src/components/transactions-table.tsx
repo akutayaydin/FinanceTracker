@@ -203,11 +203,11 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="w-full table-fixed sm:table-auto">
               <thead className="bg-slate-50">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Date</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Description</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-48 sm:w-auto">Description</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Category</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Ledger Type</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Amount</th>
@@ -222,7 +222,7 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
                         {formatDate(new Date(transaction.date))}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
+                      <td className="px-6 py-4 text-sm text-slate-900 description-cell">
                         {isEditing ? (
                           <Input
                             value={editForm.description || ""}
@@ -230,7 +230,9 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
                             className="w-full"
                           />
                         ) : (
-                          transaction.description
+                          <div className="text-wrap-anywhere" title={transaction.description}>
+                            {transaction.description}
+                          </div>
                         )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
