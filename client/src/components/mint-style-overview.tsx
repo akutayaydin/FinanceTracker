@@ -74,12 +74,26 @@ export default function MintStyleOverview({ className }: MintStyleOverviewProps)
     return acc;
   }, {} as Record<string, { accounts: Account[], total: number, count: number }>);
 
-  // Calculate net worth
+  // Calculate net worth with proper debugging
   const netWorth = accounts.reduce((total, account) => {
     const balance = parseFloat(account.balance || '0');
-    // Credit cards are negative (debt), others are positive (assets)
-    return total + (account.type === 'credit_card' ? -Math.abs(balance) : balance);
+    console.log('Net Worth Debug:', { 
+      accountName: account.name, 
+      type: account.type, 
+      balance: account.balance,
+      parsedBalance: balance,
+      isCredit: account.type === 'credit_card'
+    });
+    
+    // Credit cards and loans are liabilities (negative), all others are assets (positive)
+    if (account.type === 'credit_card' || account.type === 'loan') {
+      return total - Math.abs(balance); // Subtract debt
+    } else {
+      return total + balance; // Add assets
+    }
   }, 0);
+
+  console.log('Final Net Worth:', netWorth, 'from', accounts.length, 'accounts');
 
   // Filter transactions if account is selected
   const filteredTransactions = selectedAccountId 
