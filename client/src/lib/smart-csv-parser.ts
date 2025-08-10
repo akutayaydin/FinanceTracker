@@ -130,9 +130,10 @@ function detectColumns(headers: string[]): ColumnMapping {
     amount: -1
   };
 
-  // Date column detection
-  const datePatterns = ['date', 'posting date', 'post date', 'transaction date', 'trans date'];
+  // Date column detection - prioritize transaction date for Chase credit cards
+  const datePatterns = ['transaction date', 'trans date', 'post date', 'posting date', 'date'];
   mapping.date = findBestMatch(headers, datePatterns);
+  console.log(`🗓️ Date column detected: "${headers[mapping.date]}" (index ${mapping.date})`);
 
   // Description column detection
   const descPatterns = ['description', 'details', 'memo', 'payee', 'merchant'];
@@ -180,10 +181,17 @@ function findBestMatch(headers: string[], patterns: string[]): number {
 function parseRow(row: string[], mapping: ColumnMapping, headers: string[]): SmartTransaction | null {
   // Extract date
   const dateStr = row[mapping.date];
-  if (!dateStr?.trim()) return null;
+  if (!dateStr?.trim()) {
+    console.warn(`❌ Empty date field at index ${mapping.date}:`, row);
+    return null;
+  }
 
+  console.log(`🗓️ Raw date from CSV: "${dateStr.trim()}" (column: ${headers[mapping.date]})`);
   const date = normalizeDate(dateStr.trim());
-  if (!date) return null;
+  if (!date) {
+    console.warn(`❌ Failed to parse date: "${dateStr.trim()}"`);
+    return null;
+  }
 
   // Extract description  
   const description = row[mapping.description]?.trim() || 'Unknown Transaction';
@@ -232,6 +240,11 @@ function parseAmount(amountStr: string): number {
 }
 
 function normalizeDate(dateStr: string): string | null {
+  if (!dateStr) return null;
+  
+  const cleaned = dateStr.trim();
+  console.log(`🗓️ Parsing date: "${cleaned}"`);
+  
   // Try multiple date formats
   const formats = [
     /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/, // MM/dd/yyyy
@@ -241,7 +254,7 @@ function normalizeDate(dateStr: string): string | null {
   ];
 
   for (const format of formats) {
-    const match = dateStr.match(format);
+    const match = cleaned.match(format);
     if (match) {
       let month, day, year;
       
@@ -259,11 +272,13 @@ function normalizeDate(dateStr: string): string | null {
         year = `20${year}`;
       }
 
-      return `${month.padStart(2, '0')}/${day.padStart(2, '0')}/${year}`;
+      const normalized = `${month.padStart(2, '0')}/${day.padStart(2, '0')}/${year}`;
+      console.log(`✅ Date normalized: "${cleaned}" → "${normalized}"`);
+      return normalized;
     }
   }
 
-  console.warn(`Unable to parse date: ${dateStr}`);
+  console.warn(`❌ Unable to parse date: "${cleaned}"`);
   return null;
 }
 
