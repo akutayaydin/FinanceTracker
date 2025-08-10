@@ -130,33 +130,47 @@
 
 /* Mobile-optimized tab styling for better responsiveness */
 @layer components {
+  .mobile-tabs {
+    padding: 2px;
+    background-color: hsl(var(--muted));
+    border-radius: 0.5rem;
+  }
+  
   .mobile-tabs [data-state="active"] {
     background-color: hsl(var(--primary));
     color: hsl(var(--primary-foreground));
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   }
   
   .mobile-tabs button {
-    min-height: 48px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease-in-out;
+    min-height: 40px;
+    padding: 8px 4px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    border-radius: 0.375rem;
+    transition: all 0.2s;
+    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    line-height: 1;
   }
   
-  @media (max-width: 640px) {
+  .mobile-tabs button svg {
+    flex-shrink: 0;
+  }
+  
+  @media (min-width: 640px) {
     .mobile-tabs button {
-      font-size: 0.75rem;
-      min-height: 52px;
-      flex-direction: column;
-      gap: 0.25rem;
-      padding: 0.5rem 0.125rem;
-    }
-    
-    .mobile-tabs button span {
-      line-height: 1.1;
-      text-align: center;
+      min-height: 44px;
+      padding: 8px 12px;
+      font-size: 0.875rem;
+      flex-direction: row;
+      gap: 8px;
     }
   }
 }
