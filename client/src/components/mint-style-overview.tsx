@@ -16,6 +16,7 @@ import {
   Filter,
   DollarSign,
   PieChart,
+  BarChart3,
   Calendar,
   ArrowUpRight,
   ArrowDownRight
