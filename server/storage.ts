@@ -24,6 +24,7 @@ export interface IStorage {
   createTransactions(transactions: InsertTransaction[]): Promise<Transaction[]>;
   updateTransaction(id: string, transaction: Partial<InsertTransaction>): Promise<Transaction | undefined>;
   deleteTransaction(id: string): Promise<boolean>;
+  deleteManualTransactions(userId: string): Promise<number>;
 
   // Category methods
   getCategories(): Promise<Category[]>;
@@ -274,6 +275,23 @@ export class DatabaseStorage implements IStorage {
   async deleteTransaction(id: string): Promise<boolean> {
     const result = await db.delete(transactions).where(eq(transactions.id, id));
     return (result.rowCount || 0) > 0;
+  }
+
+  async deleteManualTransactions(userId: string): Promise<number> {
+    // Delete transactions that don't have a source or have source as 'manual'
+    const result = await db
+      .delete(transactions)
+      .where(
+        and(
+          eq(transactions.userId, userId),
+          or(
+            eq(transactions.source, 'manual'),
+            sql`${transactions.source} IS NULL`
+          )
+        )
+      );
+    
+    return result.rowCount || 0;
   }
 
   async getCategories(): Promise<Category[]> {

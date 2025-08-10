@@ -121,6 +121,29 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
     },
   });
 
+  const bulkDeleteManualMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch("/api/transactions/bulk-delete-manual", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+      });
+      if (!response.ok) throw new Error("Failed to delete manual entries");
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/analytics/summary"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/analytics/categories"] });
+      toast({ 
+        title: "Success", 
+        description: `Deleted ${data.deletedCount} manual entries` 
+      });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete manual entries", variant: "destructive" });
+    },
+  });
+
   const startEdit = (transaction: Transaction) => {
     setEditingId(transaction.id);
     setEditForm({
@@ -145,6 +168,21 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
   const deleteTransaction = (id: string) => {
     if (confirm("Are you sure you want to delete this transaction?")) {
       deleteMutation.mutate(id);
+    }
+  };
+
+  const handleBulkDeleteManual = () => {
+    const manualCount = Array.isArray(transactions) 
+      ? transactions.filter(t => !t.source || t.source === 'manual').length 
+      : 0;
+    
+    if (manualCount === 0) {
+      toast({ title: "No Manual Entries", description: "No manual entries found to delete" });
+      return;
+    }
+
+    if (confirm(`Are you sure you want to delete all ${manualCount} manual entries? This cannot be undone. Your CSV uploads and bank imports will remain.`)) {
+      bulkDeleteManualMutation.mutate();
     }
   };
 
@@ -250,6 +288,15 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
               >
                 <Wand2 className="w-4 h-4 mr-2" />
                 {recategorizeMutation.isPending ? "Categorizing..." : "Smart Categorize"}
+              </Button>
+              <Button 
+                variant="outline" 
+                onClick={handleBulkDeleteManual}
+                disabled={bulkDeleteManualMutation.isPending}
+                className="text-red-600 hover:text-red-700 border-red-200 hover:border-red-300"
+              >
+                <Trash2 className="w-4 h-4 mr-2" />
+                {bulkDeleteManualMutation.isPending ? "Deleting..." : "Delete Manual Entries"}
               </Button>
               <Button variant="outline" onClick={handleExport}>
                 <Download className="w-4 h-4 mr-2" />

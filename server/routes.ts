@@ -154,6 +154,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Bulk delete manual entries (protected route)
+  app.delete("/api/transactions/bulk-delete-manual", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      console.log(`Bulk delete manual entries for user: ${userId}`);
+      
+      const deletedCount = await storage.deleteManualTransactions(userId);
+      console.log(`Deleted ${deletedCount} manual entries for user ${userId}`);
+      
+      res.status(200).json({ 
+        message: "Manual entries deleted successfully", 
+        deletedCount 
+      });
+    } catch (error) {
+      console.error("Bulk delete manual entries error:", error);
+      res.status(500).json({ message: "Failed to delete manual entries" });
+    }
+  });
+
   // Get financial summary (protected route)
   app.get("/api/analytics/summary", isAuthenticated, async (req, res) => {
     try {
