@@ -19,6 +19,7 @@ export default function BudgetsPage() {
   const [editingSpent, setEditingSpent] = useState<{ [id: string]: string }>({});
   const [editingBudget, setEditingBudget] = useState<{ [id: string]: { name: string; limit: string } }>({});
   const [editMode, setEditMode] = useState<{ [id: string]: 'spent' | 'budget' }>({});
+  const [activeTab, setActiveTab] = useState("overview");
 
   const { data: budgets = [], isLoading } = useQuery({
     queryKey: ["/api/budgets"],
@@ -266,7 +267,10 @@ export default function BudgetsPage() {
 
       {/* Show prominent call-to-action if no budgets exist */}
       {(budgets as Budget[]).length === 0 && (
-        <div className="bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl p-8 text-white mb-6">
+        <div 
+          className="bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl p-8 text-white mb-6 cursor-pointer hover:from-blue-600 hover:to-purple-700 transition-all duration-200 transform hover:scale-[1.02]"
+          onClick={() => setActiveTab("manage")}
+        >
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
               <Plus className="h-6 w-6" />
@@ -274,12 +278,13 @@ export default function BudgetsPage() {
             <div>
               <h2 className="text-2xl font-bold">Create Your First Budget</h2>
               <p className="text-blue-100">Take control of your spending by setting monthly limits</p>
+              <p className="text-blue-200 text-sm mt-1">👆 Click here to get started</p>
             </div>
           </div>
         </div>
       )}
 
-      <Tabs defaultValue="overview" className="space-y-6">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="overview" className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4" />
