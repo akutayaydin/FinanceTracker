@@ -1,54 +1,16 @@
+import { classifyTransaction, type CategoryDefinition } from "./transaction-classifier";
+
 export interface ParsedTransaction {
   date: string;
   merchant: string;
-  amount: number;
+  rawAmount: number; // signed amount from bank
+  amount: number; // absolute value
   category: string;
+  categoryId?: string;
+  ledgerType?: string;
 }
 
-export const defaultKeywordMap: Record<string, string> = {
-  'SAFEWAY': 'Groceries',
-  'TRADER JOE': 'Groceries',
-  'WHOLE FOODS': 'Groceries',
-  'COSTCO': 'Groceries',
-  'SHELL': 'Gas',
-  'CHEVRON': 'Gas',
-  ' 76 ': 'Gas',
-  'ARCO': 'Gas',
-  'EXXON': 'Gas',
-  'UBER': 'Transport',
-  'LYFT': 'Transport',
-  'MUNI': 'Transport',
-  'BART': 'Transport',
-  'MTA': 'Transport',
-  'PG&E': 'Utilities',
-  'XFINITY': 'Utilities',
-  'COMCAST': 'Utilities',
-  'AT&T': 'Utilities',
-  'T-MOBILE': 'Utilities',
-  'NETFLIX': 'Subscriptions',
-  'HULU': 'Subscriptions',
-  'SPOTIFY': 'Subscriptions',
-  'AMAZON': 'Shopping',
-  'TARGET': 'Shopping',
-  'WALMART': 'Shopping',
-  'GEICO': 'Insurance',
-  'TOYOTA AUTO INSURANCE': 'Insurance',
-  'STARBUCKS': 'Food & Dining',
-  'MCDONALD': 'Food & Dining',
-  'RESTAURANT': 'Food & Dining',
-};
-
-export function guessCategory(description: string, keywordMap = defaultKeywordMap): string {
-  const upper = description.toUpperCase();
-  for (const keyword of Object.keys(keywordMap)) {
-    if (upper.includes(keyword)) {
-      return keywordMap[keyword];
-    }
-  }
-  return 'Other';
-}
-
-export function parseCsvText(text: string, keywordMap = defaultKeywordMap): ParsedTransaction[] {
+export function parseCsvText(text: string): ParsedTransaction[] {
   // Determine delimiter
   const firstLineEnd = text.indexOf('\n') === -1 ? text.length : text.indexOf('\n');
   const headerLine = text.slice(0, firstLineEnd).trim();
@@ -182,18 +144,21 @@ export function parseCsvText(text: string, keywordMap = defaultKeywordMap): Pars
         }
       }
 
-      // Determine category
-      const categoryFromFile = categoryIndex > -1 && columns[categoryIndex] 
-        ? String(columns[categoryIndex]).trim() 
-        : '';
+      // Use new classification system
+      const signedAmount = amount; // Store the signed amount
+      const absAmount = Math.abs(amount); // Absolute value for display
       
-      const category = categoryFromFile || guessCategory(description, keywordMap);
-
+      // Classify the transaction using the new system
+      const classifiedCategory = classifyTransaction(description, signedAmount);
+      
       return {
         date,
         merchant: description,
-        amount,
-        category
+        rawAmount: signedAmount,
+        amount: absAmount,
+        category: classifiedCategory.name,
+        categoryId: classifiedCategory.id,
+        ledgerType: classifiedCategory.ledgerType
       };
     })
     .filter(transaction => transaction.date && transaction.merchant);
@@ -202,13 +167,26 @@ export function parseCsvText(text: string, keywordMap = defaultKeywordMap): Pars
 }
 
 export function formatTransactionForApi(transaction: ParsedTransaction) {
+  // Determine legacy type based on ledger type for backward compatibility
+  let legacyType: 'income' | 'expense' = 'expense';
+  if (transaction.ledgerType === 'INCOME') {
+    legacyType = 'income';
+  } else if (['EXPENSE', 'DEBT_INTEREST'].includes(transaction.ledgerType || '')) {
+    legacyType = 'expense';
+  } else {
+    // For transfers, adjustments, etc., use the raw amount sign as fallback
+    legacyType = transaction.rawAmount >= 0 ? 'income' : 'expense';
+  }
+
   return {
     date: transaction.date,
     description: transaction.merchant,
     merchant: transaction.merchant,
-    amount: Math.abs(transaction.amount).toString(),
+    rawAmount: transaction.rawAmount,
+    amount: transaction.amount.toString(),
+    categoryId: transaction.categoryId,
     category: transaction.category,
-    type: transaction.amount >= 0 ? 'income' : 'expense' as const
+    type: legacyType
   };
 }
 

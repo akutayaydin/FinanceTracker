@@ -1,28 +1,22 @@
 import Header from "@/components/header";
-import KpiCards from "@/components/kpi-cards";
-import SpendingTrendsChart from "@/components/charts/spending-trends-chart";
-import CategoryBreakdownChart from "@/components/charts/category-breakdown-chart";
+import EnhancedAnalytics from "@/components/enhanced-analytics";
 import TransactionsTable from "@/components/transactions-table";
 
 export default function Dashboard() {
   return (
     <>
       <Header 
-        title="Dashboard"
-        subtitle="Overview of your financial data"
+        title="Enhanced Financial Dashboard"
+        subtitle="Smart categorization with ledger types - proper P&L excluding transfers"
       />
       <main className="flex-1 p-6 overflow-auto">
-        {/* Analytics Overview */}
-        <KpiCards />
-
-        {/* Charts Section */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-8">
-          <SpendingTrendsChart />
-          <CategoryBreakdownChart />
-        </div>
+        {/* Enhanced Analytics with Ledger Types */}
+        <EnhancedAnalytics />
 
         {/* Recent Transactions */}
-        <TransactionsTable limit={10} />
+        <div className="mt-8">
+          <TransactionsTable limit={10} />
+        </div>
       </main>
     </>
   );

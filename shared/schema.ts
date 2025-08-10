@@ -7,10 +7,13 @@ export const transactions = pgTable("transactions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   date: timestamp("date").notNull(),
   description: text("description").notNull(),
-  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
-  category: text("category").notNull(),
-  type: text("type", { enum: ["income", "expense"] }).notNull(),
+  rawAmount: decimal("raw_amount", { precision: 10, scale: 2 }).notNull(), // signed amount from bank
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(), // absolute value for display
+  categoryId: varchar("category_id"),
+  category: text("category").notNull(), // fallback for legacy data
+  type: text("type", { enum: ["income", "expense"] }).notNull(), // legacy field
   merchant: text("merchant"),
+  accountId: varchar("account_id"), // which account this transaction belongs to
   userId: varchar("user_id"),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -18,8 +21,13 @@ export const transactions = pgTable("transactions", {
 export const categories = pgTable("categories", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
+  ledgerType: text("ledger_type", { 
+    enum: ["INCOME", "EXPENSE", "TRANSFER", "DEBT_PRINCIPAL", "DEBT_INTEREST", "ADJUSTMENT"] 
+  }).notNull(),
   color: text("color").notNull(),
-  type: text("type", { enum: ["income", "expense"] }).notNull(),
+  isDefault: text("is_default").default("false"), // for system-provided categories
+  userId: varchar("user_id"), // null for system categories
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const budgets = pgTable("budgets", {
@@ -46,13 +54,19 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
 });
 
+// Ledger types for proper financial classification
+export type LedgerType = "INCOME" | "EXPENSE" | "TRANSFER" | "DEBT_PRINCIPAL" | "DEBT_INTEREST" | "ADJUSTMENT";
+
 export const insertTransactionSchema = z.object({
   date: z.string().transform((str) => new Date(str)),
   description: z.string(),
+  rawAmount: z.number().optional(), // signed amount from bank
   amount: z.string(),
-  category: z.string(),
+  categoryId: z.string().optional(),
+  category: z.string(), // fallback for legacy data
   type: z.enum(["income", "expense"]),
   merchant: z.string().optional(),
+  accountId: z.string().optional(),
   userId: z.string().nullable().optional(),
 });
 

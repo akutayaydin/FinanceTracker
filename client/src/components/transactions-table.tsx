@@ -8,7 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Search, Download, TrendingUp, TrendingDown, Edit3, Save, X, Trash2 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/financial-utils";
 import { useToast } from "@/hooks/use-toast";
-import type { Transaction, TransactionFilters } from "@shared/schema";
+import { defaultCategories, getLedgerTypeColor, getLedgerTypeLabel } from "@/lib/transaction-classifier";
+import type { Transaction, TransactionFilters, LedgerType } from "@shared/schema";
 
 interface TransactionsTableProps {
   limit?: number;
@@ -24,11 +25,7 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const categories = [
-    "Food & Dining", "Transportation", "Utilities", "Entertainment", 
-    "Healthcare", "Shopping", "Salary", "Freelance", "Investment", 
-    "Groceries", "Gas", "Transport", "Subscriptions", "Insurance", "Other"
-  ];
+  const categories = defaultCategories.map(c => c.name);
 
   const { data: transactions, isLoading } = useQuery({
     queryKey: ["/api/transactions", { search }],
@@ -210,8 +207,8 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Date</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Description</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Category</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Ledger Type</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Amount</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Type</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
@@ -257,6 +254,17 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
                           </Badge>
                         )}
                       </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        {(() => {
+                          const category = defaultCategories.find(c => c.name === transaction.category);
+                          const ledgerType = category?.ledgerType || 'EXPENSE';
+                          return (
+                            <Badge variant="outline" className={getLedgerTypeColor(ledgerType)}>
+                              {getLedgerTypeLabel(ledgerType)}
+                            </Badge>
+                          );
+                        })()}
+                      </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         {isEditing ? (
                           <Input
@@ -272,31 +280,7 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
                           </span>
                         )}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        {isEditing ? (
-                          <Select
-                            value={editForm.type || ""}
-                            onValueChange={(value) => setEditForm({ ...editForm, type: value as "income" | "expense" })}
-                          >
-                            <SelectTrigger className="w-full">
-                              <SelectValue placeholder="Select type" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="income">Income</SelectItem>
-                              <SelectItem value="expense">Expense</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        ) : (
-                          <span className="inline-flex items-center text-sm text-slate-600">
-                            {transaction.type === "income" ? (
-                              <TrendingUp className="w-4 h-4 text-financial-income mr-1" />
-                            ) : (
-                              <TrendingDown className="w-4 h-4 text-financial-expense mr-1" />
-                            )}
-                            {transaction.type === "income" ? "Income" : "Expense"}
-                          </span>
-                        )}
-                      </td>
+
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         {isEditing ? (
                           <div className="flex space-x-2">
