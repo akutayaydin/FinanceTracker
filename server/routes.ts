@@ -198,26 +198,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let updatedCount = 0;
       
       for (const transaction of transactions) {
-        // Skip if already well-categorized (not 'Other' or generic categories)
-        if (transaction.category && 
-            transaction.category !== 'Other' && 
-            transaction.category !== 'Uncategorized' &&
-            !transaction.category.startsWith('Food & Dining') && // Update old categories
-            !transaction.category.startsWith('Transportation')) {
-          continue;
-        }
-
         const categorization = categorizer.categorize(
           transaction.description,
           parseFloat(transaction.amount),
           transaction.merchant || undefined
         );
 
-        if (categorization.confidence > 0.3) { // Only update if confident
+        console.log(`Analyzing transaction: "${transaction.description}" | Current: "${transaction.category}" | Suggested: "${categorization.category}" | Confidence: ${categorization.confidence}`);
+
+        // Update if:
+        // 1. Transaction has no category or generic category, OR
+        // 2. New categorization is confident and different from current
+        const shouldUpdate = (
+          !transaction.category || 
+          transaction.category === 'Other' || 
+          transaction.category === 'Uncategorized' ||
+          transaction.category.startsWith('Food & Dining') || // Update old categories
+          transaction.category.startsWith('Transportation')
+        ) || (
+          categorization.confidence > 0.5 && 
+          categorization.category !== transaction.category
+        );
+
+        if (shouldUpdate && categorization.confidence > 0.1) {
           await storage.updateTransaction(transaction.id, {
             category: categorization.category
           });
           updatedCount++;
+          console.log(`✅ Updated: "${transaction.description}" → "${categorization.category}"`);
         }
       }
 
