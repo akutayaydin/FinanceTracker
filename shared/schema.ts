@@ -93,6 +93,7 @@ export const users = pgTable("users", {
   profileImageUrl: varchar("profile_image_url"),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
+  onboardingCompleted: boolean("onboarding_completed").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

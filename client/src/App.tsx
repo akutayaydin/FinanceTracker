@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
+import { useOnboarding } from "@/hooks/useOnboarding";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Home from "@/pages/home";
@@ -16,11 +17,13 @@ import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
 import { AccountsPage } from "@/pages/accounts";
 import Sidebar from "@/components/sidebar";
+import { OnboardingWizard } from "@/components/onboarding-wizard";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
+  const { shouldShowOnboarding, isLoading: onboardingLoading } = useOnboarding();
 
-  if (isLoading) {
+  if (isLoading || onboardingLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="text-center">
@@ -59,6 +62,15 @@ function Router() {
           </Switch>
         </div>
       </div>
+      
+      {/* Onboarding Wizard */}
+      {shouldShowOnboarding && (
+        <OnboardingWizard
+          onComplete={() => {
+            queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+          }}
+        />
+      )}
     </div>
   );
 }

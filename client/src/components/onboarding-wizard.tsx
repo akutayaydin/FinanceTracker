@@ -1,0 +1,438 @@
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import { CheckCircle, Circle, ArrowRight, ArrowLeft, Sparkles, Upload, Building2, Target, BarChart3, Zap } from "lucide-react";
+import { PlaidLink } from "@/components/PlaidLink";
+import FileUploadZone from "@/components/file-upload-zone";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+
+interface OnboardingStep {
+  id: string;
+  title: string;
+  description: string;
+  icon: React.ComponentType<{ className?: string }>;
+  completed: boolean;
+  optional?: boolean;
+}
+
+interface OnboardingWizardProps {
+  onComplete: () => void;
+}
+
+export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
+  const [currentStep, setCurrentStep] = useState(0);
+  const [completedSteps, setCompletedSteps] = useState<Set<string>>(new Set());
+  const queryClient = useQueryClient();
+
+  // Fetch user's current data to determine completed steps
+  const { data: accounts = [] } = useQuery<any[]>({
+    queryKey: ["/api/accounts"],
+    enabled: true
+  });
+
+  const { data: transactions = [] } = useQuery<any[]>({
+    queryKey: ["/api/transactions"],
+    enabled: true
+  });
+
+  const { data: budgets = [] } = useQuery<any[]>({
+    queryKey: ["/api/budgets"],
+    enabled: true
+  });
+
+  // Mark onboarding as completed
+  const completeOnboardingMutation = useMutation({
+    mutationFn: () => apiRequest("/api/user/onboarding-complete", {}, { method: "POST" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      onComplete();
+    }
+  });
+
+  const steps: OnboardingStep[] = [
+    {
+      id: "welcome",
+      title: "Welcome to FinanceTracker!",
+      description: "Let's get your personal finance management set up in just a few steps.",
+      icon: Sparkles,
+      completed: true
+    },
+    {
+      id: "connect-accounts",
+      title: "Connect Your Bank Accounts",
+      description: "Securely link your bank accounts for automatic transaction import.",
+      icon: Building2,
+      completed: accounts.length > 0,
+      optional: true
+    },
+    {
+      id: "upload-data",
+      title: "Upload Transaction Data",
+      description: "Import your existing financial data from CSV files.",
+      icon: Upload,
+      completed: transactions.length > 0,
+      optional: true
+    },
+    {
+      id: "smart-categorize",
+      title: "Categorize Your Transactions",
+      description: "Let our AI automatically organize your spending into categories.",
+      icon: Zap,
+      completed: transactions.some(t => t.category && t.category !== 'Other'),
+      optional: true
+    },
+    {
+      id: "create-budget",
+      title: "Set Up Your Budget",
+      description: "Create spending limits to track your financial goals.",
+      icon: Target,
+      completed: budgets.length > 0,
+      optional: true
+    },
+    {
+      id: "explore-dashboard",
+      title: "Explore Your Dashboard",
+      description: "See your financial insights and start making informed decisions.",
+      icon: BarChart3,
+      completed: false
+    }
+  ];
+
+  // Update completed steps based on data
+  useEffect(() => {
+    const newCompletedSteps = new Set<string>();
+    steps.forEach(step => {
+      if (step.completed) {
+        newCompletedSteps.add(step.id);
+      }
+    });
+    setCompletedSteps(newCompletedSteps);
+  }, [accounts.length, transactions.length, budgets.length]);
+
+  const currentStepData = steps[currentStep];
+  const progress = ((currentStep + 1) / steps.length) * 100;
+  const canProceed = currentStepData.completed || currentStepData.optional;
+
+  const handleNext = () => {
+    if (currentStep < steps.length - 1) {
+      setCurrentStep(currentStep + 1);
+    } else {
+      completeOnboardingMutation.mutate();
+    }
+  };
+
+  const handlePrevious = () => {
+    if (currentStep > 0) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
+
+  const handleSkip = () => {
+    completeOnboardingMutation.mutate();
+  };
+
+  const renderStepContent = () => {
+    switch (currentStepData.id) {
+      case "welcome":
+        return (
+          <div className="text-center space-y-6">
+            <div className="w-20 h-20 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center mx-auto">
+              <Sparkles className="w-10 h-10 text-white" />
+            </div>
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Take Control of Your Finances</h2>
+              <p className="text-gray-600 max-w-md mx-auto">
+                FinanceTracker helps you understand your spending, set budgets, and achieve your financial goals.
+                This quick setup will get you started in minutes.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto">
+              <div className="text-center p-4 bg-blue-50 rounded-lg">
+                <Building2 className="w-8 h-8 text-blue-600 mx-auto mb-2" />
+                <p className="text-sm font-medium text-gray-900">Connect Banks</p>
+                <p className="text-xs text-gray-600">Automatic imports</p>
+              </div>
+              <div className="text-center p-4 bg-green-50 rounded-lg">
+                <Zap className="w-8 h-8 text-green-600 mx-auto mb-2" />
+                <p className="text-sm font-medium text-gray-900">AI Categories</p>
+                <p className="text-xs text-gray-600">Smart organization</p>
+              </div>
+              <div className="text-center p-4 bg-purple-50 rounded-lg">
+                <Target className="w-8 h-8 text-purple-600 mx-auto mb-2" />
+                <p className="text-sm font-medium text-gray-900">Track Goals</p>
+                <p className="text-xs text-gray-600">Budget insights</p>
+              </div>
+            </div>
+          </div>
+        );
+
+      case "connect-accounts":
+        return (
+          <div className="space-y-6">
+            <div className="text-center">
+              <Building2 className="w-16 h-16 text-blue-600 mx-auto mb-4" />
+              <h3 className="text-xl font-semibold mb-2">Connect Your Bank Accounts</h3>
+              <p className="text-gray-600 mb-6">
+                Securely connect your bank accounts to automatically import transactions and keep your data up to date.
+              </p>
+            </div>
+            
+            {accounts.length > 0 ? (
+              <div className="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
+                <CheckCircle className="w-12 h-12 text-green-600 mx-auto mb-3" />
+                <h4 className="font-semibold text-green-900 mb-2">Great! You've connected {accounts.length} account(s)</h4>
+                <p className="text-green-700 text-sm">Your transactions are automatically syncing.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <PlaidLink
+                  onSuccess={() => {
+                    queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+                    queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+                  }}
+                />
+                <div className="text-center">
+                  <p className="text-sm text-gray-500">
+                    Don't worry, you can always connect accounts later from the Accounts page.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+
+      case "upload-data":
+        return (
+          <div className="space-y-6">
+            <div className="text-center">
+              <Upload className="w-16 h-16 text-green-600 mx-auto mb-4" />
+              <h3 className="text-xl font-semibold mb-2">Upload Your Transaction Data</h3>
+              <p className="text-gray-600 mb-6">
+                Upload CSV files from your bank or existing financial software to get a complete picture.
+              </p>
+            </div>
+            
+            {transactions.length > 0 ? (
+              <div className="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
+                <CheckCircle className="w-12 h-12 text-green-600 mx-auto mb-3" />
+                <h4 className="font-semibold text-green-900 mb-2">Perfect! You have {transactions.length} transactions</h4>
+                <p className="text-green-700 text-sm">Your financial data is ready for analysis.</p>
+              </div>
+            ) : (
+              <div className="max-w-md mx-auto">
+                <FileUploadZone
+                  onUploadComplete={() => {
+                    queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+                  }}
+                />
+                <div className="text-center mt-4">
+                  <p className="text-sm text-gray-500">
+                    Supported formats: CSV files from most banks and financial institutions.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+
+      case "smart-categorize":
+        return (
+          <div className="space-y-6">
+            <div className="text-center">
+              <Zap className="w-16 h-16 text-yellow-600 mx-auto mb-4" />
+              <h3 className="text-xl font-semibold mb-2">Smart Transaction Categorization</h3>
+              <p className="text-gray-600 mb-6">
+                Our AI will automatically categorize your transactions to help you understand your spending patterns.
+              </p>
+            </div>
+            
+            {transactions.length === 0 ? (
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
+                <Circle className="w-12 h-12 text-yellow-600 mx-auto mb-3" />
+                <h4 className="font-semibold text-yellow-900 mb-2">No transactions found</h4>
+                <p className="text-yellow-700 text-sm">Connect accounts or upload data first to use smart categorization.</p>
+              </div>
+            ) : transactions.some(t => t.category && t.category !== 'Other') ? (
+              <div className="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
+                <CheckCircle className="w-12 h-12 text-green-600 mx-auto mb-3" />
+                <h4 className="font-semibold text-green-900 mb-2">Transactions Categorized!</h4>
+                <p className="text-green-700 text-sm">Your spending is organized and ready for insights.</p>
+              </div>
+            ) : (
+              <div className="text-center">
+                <Button
+                  onClick={() => {
+                    // Trigger smart categorization
+                    apiRequest("/api/transactions/recategorize", {}, { method: "POST" })
+                      .then(() => {
+                        queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+                      });
+                  }}
+                  className="bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white px-6 py-3"
+                >
+                  <Zap className="w-5 h-5 mr-2" />
+                  Smart Categorize My Transactions
+                </Button>
+                <p className="text-sm text-gray-500 mt-3">
+                  This will automatically categorize transactions like "Dining", "Transport", "Groceries", etc.
+                </p>
+              </div>
+            )}
+          </div>
+        );
+
+      case "create-budget":
+        return (
+          <div className="space-y-6">
+            <div className="text-center">
+              <Target className="w-16 h-16 text-purple-600 mx-auto mb-4" />
+              <h3 className="text-xl font-semibold mb-2">Create Your First Budget</h3>
+              <p className="text-gray-600 mb-6">
+                Set spending limits for different categories to track your financial goals and control expenses.
+              </p>
+            </div>
+            
+            {budgets.length > 0 ? (
+              <div className="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
+                <CheckCircle className="w-12 h-12 text-green-600 mx-auto mb-3" />
+                <h4 className="font-semibold text-green-900 mb-2">Excellent! You have {budgets.length} budget(s) set up</h4>
+                <p className="text-green-700 text-sm">You're on track to meet your financial goals.</p>
+              </div>
+            ) : (
+              <div className="text-center space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-md mx-auto">
+                  <div className="bg-purple-50 p-4 rounded-lg text-center">
+                    <h4 className="font-semibold text-purple-900 mb-1">Monthly Budgets</h4>
+                    <p className="text-sm text-purple-700">Set limits for dining, transport, entertainment</p>
+                  </div>
+                  <div className="bg-blue-50 p-4 rounded-lg text-center">
+                    <h4 className="font-semibold text-blue-900 mb-1">Savings Goals</h4>
+                    <p className="text-sm text-blue-700">Track progress toward your financial targets</p>
+                  </div>
+                </div>
+                <Button
+                  onClick={() => window.location.href = '/budgets'}
+                  className="bg-gradient-to-r from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600 text-white"
+                >
+                  <Target className="w-5 h-5 mr-2" />
+                  Create My First Budget
+                </Button>
+                <p className="text-sm text-gray-500">
+                  You can create budgets later from the Budget Tracker page.
+                </p>
+              </div>
+            )}
+          </div>
+        );
+
+      case "explore-dashboard":
+        return (
+          <div className="space-y-6">
+            <div className="text-center">
+              <BarChart3 className="w-16 h-16 text-green-600 mx-auto mb-4" />
+              <h3 className="text-xl font-semibold mb-2">You're All Set!</h3>
+              <p className="text-gray-600 mb-6">
+                Your FinanceTracker is ready. Explore your dashboard to see insights and start making informed financial decisions.
+              </p>
+            </div>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mx-auto">
+              <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-4 rounded-lg">
+                <BarChart3 className="w-8 h-8 text-blue-600 mb-3" />
+                <h4 className="font-semibold text-blue-900 mb-2">Spending Insights</h4>
+                <p className="text-sm text-blue-700">View charts showing where your money goes</p>
+              </div>
+              <div className="bg-gradient-to-br from-green-50 to-green-100 p-4 rounded-lg">
+                <Target className="w-8 h-8 text-green-600 mb-3" />
+                <h4 className="font-semibold text-green-900 mb-2">Budget Progress</h4>
+                <p className="text-sm text-green-700">Track how well you're sticking to limits</p>
+              </div>
+              <div className="bg-gradient-to-br from-purple-50 to-purple-100 p-4 rounded-lg">
+                <Sparkles className="w-8 h-8 text-purple-600 mb-3" />
+                <h4 className="font-semibold text-purple-900 mb-2">Smart Alerts</h4>
+                <p className="text-sm text-purple-700">Get notified about unusual spending</p>
+              </div>
+              <div className="bg-gradient-to-br from-orange-50 to-orange-100 p-4 rounded-lg">
+                <Upload className="w-8 h-8 text-orange-600 mb-3" />
+                <h4 className="font-semibold text-orange-900 mb-2">Easy Updates</h4>
+                <p className="text-sm text-orange-700">Add new data anytime you need</p>
+              </div>
+            </div>
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <CardHeader className="text-center">
+          <div className="flex items-center justify-between mb-4">
+            <Badge variant="secondary" className="text-xs">
+              Step {currentStep + 1} of {steps.length}
+            </Badge>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleSkip}
+              className="text-gray-500 hover:text-gray-700"
+            >
+              Skip Setup
+            </Button>
+          </div>
+          <Progress value={progress} className="w-full mb-4" />
+          <CardTitle className="text-2xl">{currentStepData.title}</CardTitle>
+          <CardDescription className="text-base">
+            {currentStepData.description}
+            {currentStepData.optional && (
+              <Badge variant="outline" className="ml-2 text-xs">Optional</Badge>
+            )}
+          </CardDescription>
+        </CardHeader>
+        
+        <CardContent className="space-y-6">
+          {renderStepContent()}
+          
+          {/* Navigation */}
+          <div className="flex items-center justify-between pt-6 border-t">
+            <Button
+              variant="outline"
+              onClick={handlePrevious}
+              disabled={currentStep === 0}
+              className="flex items-center"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Previous
+            </Button>
+            
+            <div className="flex space-x-2">
+              {steps.map((_, index) => (
+                <div
+                  key={index}
+                  className={`w-2 h-2 rounded-full transition-colors ${
+                    index <= currentStep ? 'bg-blue-600' : 'bg-gray-300'
+                  }`}
+                />
+              ))}
+            </div>
+            
+            <Button
+              onClick={handleNext}
+              disabled={!canProceed && !currentStepData.optional}
+              className="flex items-center"
+            >
+              {currentStep === steps.length - 1 ? 'Get Started' : 'Next'}
+              <ArrowRight className="w-4 h-4 ml-2" />
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

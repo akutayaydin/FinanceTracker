@@ -250,6 +250,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Mark onboarding as completed
+  app.post("/api/user/onboarding-complete", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.session as any).userId;
+      await storage.updateUserOnboarding(userId, true);
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Onboarding completion error:', error);
+      res.status(500).json({ message: "Failed to complete onboarding" });
+    }
+  });
+
   // Budget routes
   app.get("/api/budgets", isAuthenticated, async (req, res) => {
     try {
