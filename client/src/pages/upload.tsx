@@ -108,15 +108,48 @@ export default function UploadPage() {
         </TabsContent>
 
         <TabsContent value="preview" className="space-y-6">
+          {/* Debug Status Card */}
+          <Card className="border-blue-200 bg-blue-50">
+            <CardHeader>
+              <CardTitle className="text-blue-800 text-lg">Data Status</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span>Total Transactions:</span>
+                <span className="font-semibold">{(transactions as any[]).length}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Loading State:</span>
+                <span className="font-semibold">{isLoading ? 'Loading...' : 'Complete'}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Has Data:</span>
+                <span className="font-semibold">{hasData ? 'Yes' : 'No'}</span>
+              </div>
+              {error && (
+                <div className="flex justify-between text-red-600">
+                  <span>Error:</span>
+                  <span className="font-semibold">{String(error)}</span>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Transactions Preview */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <FileText className="h-5 w-5" />
                 Imported Data Preview
+                {hasData && (
+                  <span className="ml-2 text-sm font-normal text-gray-600">
+                    ({(transactions as any[]).length} transactions)
+                  </span>
+                )}
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <TransactionsTable limit={20} />
+              <TransactionsTable limit={20} showFilters={false} />
             </CardContent>
           </Card>
         </TabsContent>

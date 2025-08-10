@@ -4,7 +4,7 @@ import { CloudUpload, FileText, X, CheckCircle } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { parseAdvancedCSV } from "@/lib/advanced-csv-parser";
+import { parseAdvancedCSV } from "@/lib/smart-csv-parser";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";

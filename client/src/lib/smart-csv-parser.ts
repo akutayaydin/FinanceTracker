@@ -1,0 +1,273 @@
+import { classifyTransaction, type CategoryDefinition } from "./transaction-classifier";
+
+export interface SmartTransaction {
+  date: string;
+  description: string;
+  merchant: string;
+  rawAmount: number;
+  amount: string;
+  category: string;
+  categoryId?: string;
+  type: 'income' | 'expense';
+}
+
+interface ColumnMapping {
+  date: number;
+  description: number;  
+  amount: number;
+  category?: number;
+  type?: number;
+  debit?: number;
+  credit?: number;
+}
+
+export function parseSmartCSV(csvText: string): SmartTransaction[] {
+  console.log("🔍 Starting smart CSV parsing...");
+  
+  // Parse CSV into rows
+  const rows = parseCSVRows(csvText);
+  if (rows.length < 2) {
+    throw new Error("CSV file must have at least a header and one data row");
+  }
+
+  const headers = rows[0].map(h => h.toLowerCase().trim());
+  console.log("📋 CSV Headers:", headers);
+
+  // Smart column detection
+  const mapping = detectColumns(headers);
+  console.log("🎯 Column mapping:", mapping);
+
+  if (!mapping.date || !mapping.description || (!mapping.amount && (!mapping.debit || !mapping.credit))) {
+    throw new Error(`Unable to detect required columns. Found headers: ${headers.join(', ')}`);
+  }
+
+  // Process data rows
+  const transactions: SmartTransaction[] = [];
+  
+  for (let i = 1; i < rows.length; i++) {
+    const row = rows[i];
+    if (row.every(cell => !cell.trim())) continue; // Skip empty rows
+
+    try {
+      const transaction = parseRow(row, mapping, headers);
+      if (transaction) {
+        transactions.push(transaction);
+      }
+    } catch (error) {
+      console.warn(`⚠️ Skipped row ${i + 1}:`, error);
+    }
+  }
+
+  console.log(`✅ Successfully parsed ${transactions.length} transactions`);
+  return transactions;
+}
+
+function parseCSVRows(text: string): string[][] {
+  const rows: string[][] = [];
+  let currentRow: string[] = [];
+  let currentField = '';
+  let inQuotes = false;
+  let i = 0;
+
+  while (i < text.length) {
+    const char = text[i];
+    const nextChar = text[i + 1];
+
+    if (char === '"') {
+      if (inQuotes && nextChar === '"') {
+        currentField += '"';
+        i += 2;
+        continue;
+      } else {
+        inQuotes = !inQuotes;
+        i++;
+        continue;
+      }
+    }
+
+    if (!inQuotes && (char === ',' || char === '\t')) {
+      currentRow.push(currentField.trim());
+      currentField = '';
+      i++;
+      continue;
+    }
+
+    if (!inQuotes && char === '\n') {
+      currentRow.push(currentField.trim());
+      if (currentRow.length > 0) {
+        rows.push(currentRow);
+      }
+      currentRow = [];
+      currentField = '';
+      i++;
+      continue;
+    }
+
+    if (char === '\r') {
+      i++;
+      continue;
+    }
+
+    currentField += char;
+    i++;
+  }
+
+  // Handle final field/row
+  if (currentField || currentRow.length > 0) {
+    currentRow.push(currentField.trim());
+    if (currentRow.length > 0) {
+      rows.push(currentRow);
+    }
+  }
+
+  return rows;
+}
+
+function detectColumns(headers: string[]): ColumnMapping {
+  const mapping: ColumnMapping = {
+    date: -1,
+    description: -1,
+    amount: -1
+  };
+
+  // Date column detection
+  const datePatterns = ['date', 'posting date', 'post date', 'transaction date', 'trans date'];
+  mapping.date = findBestMatch(headers, datePatterns);
+
+  // Description column detection
+  const descPatterns = ['description', 'details', 'memo', 'payee', 'merchant'];
+  mapping.description = findBestMatch(headers, descPatterns);
+
+  // Amount column detection
+  const amountPatterns = ['amount'];
+  mapping.amount = findBestMatch(headers, amountPatterns);
+
+  // If no single amount column, look for debit/credit
+  if (mapping.amount === -1) {
+    const debitPatterns = ['debit', 'withdrawal', 'expense'];
+    const creditPatterns = ['credit', 'deposit', 'income'];
+    
+    mapping.debit = findBestMatch(headers, debitPatterns);
+    mapping.credit = findBestMatch(headers, creditPatterns);
+  }
+
+  // Optional columns
+  const categoryPatterns = ['category', 'type', 'classification'];
+  mapping.category = findBestMatch(headers, categoryPatterns);
+
+  const typePatterns = ['type', 'trans type', 'transaction type'];
+  mapping.type = findBestMatch(headers, typePatterns);
+
+  return mapping;
+}
+
+function findBestMatch(headers: string[], patterns: string[]): number {
+  // Exact match first
+  for (const pattern of patterns) {
+    const index = headers.indexOf(pattern);
+    if (index !== -1) return index;
+  }
+
+  // Partial match
+  for (const pattern of patterns) {
+    const index = headers.findIndex(h => h.includes(pattern));
+    if (index !== -1) return index;
+  }
+
+  return -1;
+}
+
+function parseRow(row: string[], mapping: ColumnMapping, headers: string[]): SmartTransaction | null {
+  // Extract date
+  const dateStr = row[mapping.date];
+  if (!dateStr?.trim()) return null;
+
+  const date = normalizeDate(dateStr.trim());
+  if (!date) return null;
+
+  // Extract description  
+  const description = row[mapping.description]?.trim() || 'Unknown Transaction';
+
+  // Extract amount
+  let rawAmount = 0;
+  if (mapping.amount !== -1) {
+    rawAmount = parseAmount(row[mapping.amount] || '0');
+  } else if (mapping.debit !== undefined && mapping.credit !== undefined && mapping.debit !== -1 && mapping.credit !== -1) {
+    const debit = parseAmount(row[mapping.debit!] || '0');
+    const credit = parseAmount(row[mapping.credit!] || '0');
+    rawAmount = credit - debit; // Credit is positive, debit is negative
+  } else {
+    return null;
+  }
+
+  // Classify transaction
+  const classification = classifyTransaction(description, rawAmount);
+  
+  const transaction: SmartTransaction = {
+    date,
+    description,
+    merchant: description,
+    rawAmount,
+    amount: Math.abs(rawAmount).toString(),
+    category: classification.name,
+    categoryId: classification.id,
+    type: rawAmount >= 0 ? 'income' : 'expense'
+  };
+
+  console.log(`💰 Parsed: ${description} → $${rawAmount} → ${classification.name}`);
+  return transaction;
+}
+
+function parseAmount(amountStr: string): number {
+  if (!amountStr) return 0;
+  
+  // Remove currency symbols, commas, parentheses
+  const cleaned = amountStr.replace(/[$,()]/g, '').trim();
+  
+  // Handle parentheses as negative (accounting format)
+  const isNegative = amountStr.includes('(') && amountStr.includes(')');
+  
+  const amount = parseFloat(cleaned) || 0;
+  return isNegative ? -Math.abs(amount) : amount;
+}
+
+function normalizeDate(dateStr: string): string | null {
+  // Try multiple date formats
+  const formats = [
+    /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/, // MM/dd/yyyy
+    /^(\d{4})-(\d{1,2})-(\d{1,2})$/, // yyyy-MM-dd  
+    /^(\d{1,2})-(\d{1,2})-(\d{4})$/, // MM-dd-yyyy
+    /^(\d{1,2})\/(\d{1,2})\/(\d{2})$/, // MM/dd/yy
+  ];
+
+  for (const format of formats) {
+    const match = dateStr.match(format);
+    if (match) {
+      let month, day, year;
+      
+      if (format.source.includes('yyyy')) {
+        if (format.source.startsWith('^\\(\\d{4}')) {
+          // yyyy-MM-dd
+          [, year, month, day] = match;
+        } else {
+          // MM/dd/yyyy or MM-dd-yyyy
+          [, month, day, year] = match;
+        }
+      } else {
+        // MM/dd/yy - assume 20xx
+        [, month, day, year] = match;
+        year = `20${year}`;
+      }
+
+      return `${month.padStart(2, '0')}/${day.padStart(2, '0')}/${year}`;
+    }
+  }
+
+  console.warn(`Unable to parse date: ${dateStr}`);
+  return null;
+}
+
+export async function parseAdvancedCSV(file: File): Promise<SmartTransaction[]> {
+  const text = await file.text();
+  return parseSmartCSV(text);
+}

@@ -72,7 +72,7 @@ export function parseCsvText(text: string): ParsedTransaction[] {
   
   const lower = header.map(h => h.toLowerCase());
 
-  // Detect CSV format
+  // Detect CSV format - more flexible matching
   const isChaseChecking = lower.includes('posting date') && 
                          lower.includes('details') && 
                          lower.includes('description') && 
@@ -82,6 +82,13 @@ export function parseCsvText(text: string): ParsedTransaction[] {
                        lower.includes('post date') && 
                        lower.includes('description') && 
                        lower.includes('amount');
+
+  // Generic format detection for unknown CSV files
+  const hasDateColumn = lower.some(h => h.includes('date'));
+  const hasAmountColumn = lower.some(h => h.includes('amount') || h.includes('debit') || h.includes('credit'));
+  const hasDescColumn = lower.some(h => h.includes('description') || h.includes('memo') || h.includes('detail'));
+  
+  const isGenericFormat = hasDateColumn && hasAmountColumn && hasDescColumn && !isChaseChecking && !isChaseCredit;
 
   // Find column indices
   const dateIndex = isChaseChecking 
