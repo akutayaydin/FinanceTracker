@@ -138,23 +138,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Delete transaction (protected route)
-  app.delete("/api/transactions/:id", isAuthenticated, async (req, res) => {
-    try {
-      const { id } = req.params;
-      const deleted = await storage.deleteTransaction(id);
-      
-      if (!deleted) {
-        return res.status(404).json({ message: "Transaction not found" });
-      }
-      
-      res.status(204).send();
-    } catch (error) {
-      res.status(500).json({ message: "Failed to delete transaction" });
-    }
-  });
-
-  // Bulk delete manual entries (protected route)
+  // Bulk delete manual entries (protected route) - Must come before :id route
   app.delete("/api/transactions/bulk-delete-manual", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
@@ -170,6 +154,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Bulk delete manual entries error:", error);
       res.status(500).json({ message: "Failed to delete manual entries" });
+    }
+  });
+
+  // Delete transaction (protected route)
+  app.delete("/api/transactions/:id", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteTransaction(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ message: "Transaction not found" });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete transaction" });
     }
   });
 
