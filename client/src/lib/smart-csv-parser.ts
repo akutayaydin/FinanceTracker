@@ -257,11 +257,16 @@ function normalizeDate(dateStr: string): string | null {
       
       if (format.source.includes('yyyy')) {
         if (format.source.startsWith('^\\(\\d{4}')) {
-          // yyyy-MM-dd
+          // yyyy-MM-dd format
           [, year, month, day] = match;
         } else {
-          // MM/dd/yyyy or MM-dd-yyyy
+          // MM/dd/yyyy or MM-dd-yyyy format  
           [, month, day, year] = match;
+        }
+        // Ensure year is exactly 4 digits
+        if (year.length !== 4) {
+          console.warn(`❌ Invalid year length: "${year}" in date: "${cleaned}"`);
+          return null;
         }
       } else {
         // MM/dd/yy - assume 20xx
@@ -269,8 +274,18 @@ function normalizeDate(dateStr: string): string | null {
         year = `20${year}`;
       }
 
+      // Debug the components before normalizing
+      console.log(`🔍 Date components: month="${month}", day="${day}", year="${year}"`);
+      
       const normalized = `${month.padStart(2, '0')}/${day.padStart(2, '0')}/${year}`;
       console.log(`✅ Date normalized: "${cleaned}" → "${normalized}"`);
+      
+      // Final validation - ensure no corruption
+      if (normalized.includes('202025') || year.length !== 4) {
+        console.error(`❌ CORRUPTED NORMALIZATION: "${normalized}" from "${cleaned}"`);
+        return null;
+      }
+      
       return normalized;
     }
   }
