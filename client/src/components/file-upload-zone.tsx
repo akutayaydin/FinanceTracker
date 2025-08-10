@@ -26,13 +26,20 @@ export default function FileUploadZone() {
       const response = await apiRequest("POST", "/api/transactions/bulk", transactions);
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      // Force refresh of all transaction-related queries
       queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/analytics/summary"] });
       queryClient.invalidateQueries({ queryKey: ["/api/analytics/categories"] });
+      
+      // Also refetch immediately to ensure UI updates
+      queryClient.refetchQueries({ queryKey: ["/api/transactions"] });
+      
+      console.log("Upload successful, uploaded transactions:", data?.length || 0);
+      
       toast({
         title: "Success",
-        description: "Transactions uploaded successfully!",
+        description: `${data?.length || 0} transactions uploaded successfully!`,
       });
     },
     onError: () => {

@@ -262,7 +262,18 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
         {paginatedTransactions.length === 0 ? (
           <div className="text-center py-12">
             <p className="text-lg font-medium text-slate-900">No transactions found</p>
-            <p className="text-slate-600">Upload your financial data to see transactions here</p>
+            <p className="text-slate-600">
+              {Array.isArray(transactions) ? 
+                `Found ${transactions.length} transactions total, but none on current page` : 
+                "Upload your financial data to see transactions here"
+              }
+            </p>
+            <div className="mt-4 text-xs text-gray-400">
+              Debug: isLoading={isLoading.toString()}, 
+              transactions={Array.isArray(transactions) ? transactions.length : 'null'}, 
+              paginated={paginatedTransactions.length},
+              limit={limit || 'no limit'}
+            </div>
           </div>
         ) : (
           <div className="overflow-x-auto">
