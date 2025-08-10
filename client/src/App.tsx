@@ -67,12 +67,13 @@ function Router() {
       {shouldShowOnboarding && (
         <OnboardingWizard
           onComplete={() => {
-            // Force immediate cache update
+            // Force immediate cache update and refresh
             queryClient.setQueryData(["/api/auth/user"], (oldData: any) => ({
               ...oldData,
               onboardingCompleted: true
             }));
             queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+            queryClient.resetQueries({ queryKey: ["/api/auth/user"] });
           }}
         />
       )}
