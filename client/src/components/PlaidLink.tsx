@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { usePlaidLink } from "react-plaid-link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ interface PlaidLinkProps {
 
 export function PlaidLink({ onSuccess, variant = "default", size = "default", className }: PlaidLinkProps) {
   const [linkToken, setLinkToken] = useState<string | null>(null);
+  const [shouldOpenLink, setShouldOpenLink] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -25,6 +26,7 @@ export function PlaidLink({ onSuccess, variant = "default", size = "default", cl
     },
     onSuccess: (data) => {
       setLinkToken(data.link_token);
+      setShouldOpenLink(true);
     },
     onError: (error: any) => {
       toast({
@@ -83,10 +85,23 @@ export function PlaidLink({ onSuccess, variant = "default", size = "default", cl
     onExit: onExitCallback,
   });
 
-  const handleClick = () => {
-    if (linkToken && ready) {
+  // Auto-open Link when token is ready
+  useEffect(() => {
+    console.log('PlaidLink state:', { shouldOpenLink, linkToken: !!linkToken, ready });
+    if (shouldOpenLink && linkToken && ready) {
+      console.log('Opening Plaid Link...');
+      setShouldOpenLink(false);
       open();
-    } else {
+    }
+  }, [shouldOpenLink, linkToken, ready, open]);
+
+  const handleClick = () => {
+    console.log('PlaidLink clicked:', { linkToken: !!linkToken, ready, isPending: createLinkTokenMutation.isPending });
+    if (linkToken && ready) {
+      console.log('Opening Plaid Link directly...');
+      open();
+    } else if (!createLinkTokenMutation.isPending) {
+      console.log('Creating link token...');
       createLinkTokenMutation.mutate();
     }
   };
