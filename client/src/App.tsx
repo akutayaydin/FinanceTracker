@@ -30,30 +30,32 @@ function Router() {
     );
   }
 
-  return (
-    <Switch>
-      {!isAuthenticated ? (
+  if (!isAuthenticated) {
+    return (
+      <Switch>
         <Route path="/" component={Landing} />
-      ) : (
-        <div className="flex h-screen bg-slate-50">
-          <Sidebar />
-          <div className="flex-1 flex flex-col">
-            <Switch>
-              <Route path="/" component={Dashboard} />
-              <Route path="/upload" component={Upload} />
-              <Route path="/dashboard" component={Dashboard} />
-              <Route path="/transactions" component={Transactions} />
-              <Route path="/budgets" component={Budgets} />
-              <Route path="/goals" component={Goals} />
-              <Route path="/reports" component={Reports} />
-              <Route path="/settings" component={Settings} />
-              <Route component={NotFound} />
-            </Switch>
-          </div>
-        </div>
-      )}
-      <Route component={NotFound} />
-    </Switch>
+        <Route component={Landing} />
+      </Switch>
+    );
+  }
+
+  return (
+    <div className="flex h-screen bg-slate-50">
+      <Sidebar />
+      <div className="flex-1 flex flex-col">
+        <Switch>
+          <Route path="/" component={Dashboard} />
+          <Route path="/upload" component={Upload} />
+          <Route path="/dashboard" component={Dashboard} />
+          <Route path="/transactions" component={Transactions} />
+          <Route path="/budgets" component={Budgets} />
+          <Route path="/goals" component={Goals} />
+          <Route path="/reports" component={Reports} />
+          <Route path="/settings" component={Settings} />
+          <Route component={NotFound} />
+        </Switch>
+      </div>
+    </div>
   );
 }
 
