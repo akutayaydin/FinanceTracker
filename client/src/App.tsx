@@ -24,11 +24,12 @@ function Router() {
   const { isAuthenticated, isLoading } = useAuth();
   const { shouldShowOnboarding, isLoading: onboardingLoading } = useOnboarding();
 
-  // Force complete cache clear for testing
+  // Only clear user cache when needed
   useEffect(() => {
-    queryClient.clear();
-    queryClient.invalidateQueries();
-  }, []);
+    if (isAuthenticated) {
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+    }
+  }, [isAuthenticated]);
 
   if (isLoading || onboardingLoading) {
     return (
@@ -81,11 +82,7 @@ function Router() {
             }));
             queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
             queryClient.resetQueries({ queryKey: ["/api/auth/user"] });
-            
-            // Force full app refresh as backup
-            setTimeout(() => {
-              window.location.reload();
-            }, 100);
+
           }}
         />
       )}
