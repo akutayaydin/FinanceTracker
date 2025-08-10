@@ -42,8 +42,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get all transactions with optional filters (protected route)
   app.get("/api/transactions", isAuthenticated, async (req, res) => {
     try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User ID not found" });
+      }
+      
       const filters = transactionFiltersSchema.parse(req.query);
-      const transactions = await storage.getTransactions(undefined, filters);
+      const transactions = await storage.getTransactions(userId, filters);
       res.json(transactions);
     } catch (error) {
       res.status(400).json({ message: "Invalid filter parameters" });
@@ -126,11 +131,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get financial summary (protected route)
   app.get("/api/analytics/summary", isAuthenticated, async (req, res) => {
     try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User ID not found" });
+      }
+      
       const { startDate, endDate } = req.query;
       const start = startDate ? new Date(startDate as string) : undefined;
       const end = endDate ? new Date(endDate as string) : undefined;
       
-      const summary = await storage.getFinancialSummary(undefined, start, end);
+      const summary = await storage.getFinancialSummary(userId, start, end);
       res.json(summary);
     } catch (error) {
       res.status(400).json({ message: "Invalid date parameters" });
@@ -140,10 +150,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get category breakdown (protected route)
   app.get("/api/analytics/categories", isAuthenticated, async (req, res) => {
     try {
+      const userId = req.user?.claims?.sub || req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User ID not found" });
+      }
+      
       const { type } = req.query;
       const transactionType = type === "income" || type === "expense" ? type : undefined;
       
-      const breakdown = await storage.getCategoryBreakdown(undefined, transactionType);
+      const breakdown = await storage.getCategoryBreakdown(userId, transactionType);
       res.json(breakdown);
     } catch (error) {
       res.status(500).json({ message: "Failed to get category breakdown" });
