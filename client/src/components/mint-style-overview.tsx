@@ -69,38 +69,23 @@ export default function MintStyleOverview({ className }: MintStyleOverviewProps)
       };
     }
     acc[type].accounts.push(account);
-    acc[type].total += parseFloat(account.balance || '0');
+    acc[type].total += parseFloat(account.currentBalance || '0');
     acc[type].count += 1;
     return acc;
   }, {} as Record<string, { accounts: Account[], total: number, count: number }>);
 
-  // Calculate net worth with proper debugging and field handling
+  // Calculate net worth using currentBalance field (from schema)
   const netWorth = accounts.reduce((total, account) => {
-    // Try different possible balance field names
-    const balanceValue = account.balance || account.currentBalance || account.availableBalance || '0';
-    const balance = parseFloat(balanceValue.toString());
-    
-    console.log('Net Worth Debug:', { 
-      accountName: account.name, 
-      type: account.type, 
-      rawAccount: account, // Full account object to see all fields
-      balance: account.balance,
-      currentBalance: account.currentBalance,
-      availableBalance: account.availableBalance,
-      finalBalance: balanceValue,
-      parsedBalance: balance,
-      isCredit: account.type === 'credit_card'
-    });
+    // Use currentBalance field as defined in schema
+    const balance = parseFloat(account.currentBalance || '0');
     
     // Credit cards and loans are liabilities (negative), all others are assets (positive)
-    if (account.type === 'credit_card' || account.type === 'loan') {
+    if (account.type === 'credit_card' || account.type === 'loan' || account.type === 'credit') {
       return total - Math.abs(balance); // Subtract debt
     } else {
       return total + balance; // Add assets
     }
   }, 0);
-
-  console.log('Final Net Worth:', netWorth, 'from', accounts.length, 'accounts');
 
   // Filter transactions if account is selected
   const filteredTransactions = selectedAccountId 
