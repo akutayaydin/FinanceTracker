@@ -136,18 +136,27 @@
   }
   
   .mobile-tabs button {
-    min-height: 44px;
+    min-height: 48px;
     display: flex;
     align-items: center;
     justify-content: center;
-    white-space: nowrap;
     transition: all 0.2s ease-in-out;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   
   @media (max-width: 640px) {
     .mobile-tabs button {
-      font-size: 0.875rem;
-      padding: 0.5rem 0.25rem;
+      font-size: 0.75rem;
+      min-height: 52px;
+      flex-direction: column;
+      gap: 0.25rem;
+      padding: 0.5rem 0.125rem;
+    }
+    
+    .mobile-tabs button span {
+      line-height: 1.1;
+      text-align: center;
     }
   }
 }

@@ -43,20 +43,20 @@ export default function TransactionsPage() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
         <TabsList className="grid w-full grid-cols-3 mobile-tabs">
-          <TabsTrigger value="all" className="flex items-center justify-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+          <TabsTrigger value="all" className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 py-2 text-xs sm:text-sm">
             <List className="h-4 w-4" />
-            <span className="hidden sm:inline">All</span>
-            <span className="sm:hidden">Transactions</span>
+            <span className="sm:hidden">All</span>
+            <span className="hidden sm:inline">All Transactions</span>
           </TabsTrigger>
-          <TabsTrigger value="search" className="flex items-center justify-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+          <TabsTrigger value="search" className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 py-2 text-xs sm:text-sm">
             <Search className="h-4 w-4" />
-            <span className="hidden sm:inline">Search & Filter</span>
             <span className="sm:hidden">Search</span>
+            <span className="hidden sm:inline">Search & Filter</span>
           </TabsTrigger>
-          <TabsTrigger value="export" className="flex items-center justify-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+          <TabsTrigger value="export" className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 py-2 text-xs sm:text-sm">
             <Download className="h-4 w-4" />
-            <span className="hidden sm:inline">Export Data</span>
             <span className="sm:hidden">Export</span>
+            <span className="hidden sm:inline">Export Data</span>
           </TabsTrigger>
         </TabsList>
 

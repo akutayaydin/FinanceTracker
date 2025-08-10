@@ -44,20 +44,20 @@ export default function Dashboard() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
         <TabsList className="grid w-full grid-cols-3 mobile-tabs">
-          <TabsTrigger value="overview" className="flex items-center justify-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+          <TabsTrigger value="overview" className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 py-2 text-xs sm:text-sm">
             <BarChart3 className="h-4 w-4" />
-            <span className="hidden sm:inline">Financial</span>
             <span className="sm:hidden">Overview</span>
+            <span className="hidden sm:inline">Financial Overview</span>
           </TabsTrigger>
-          <TabsTrigger value="analytics" className="flex items-center justify-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+          <TabsTrigger value="analytics" className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 py-2 text-xs sm:text-sm">
             <PieChart className="h-4 w-4" />
-            <span className="hidden sm:inline">Detailed</span>
             <span className="sm:hidden">Analytics</span>
+            <span className="hidden sm:inline">Detailed Analytics</span>
           </TabsTrigger>
-          <TabsTrigger value="recent" className="flex items-center justify-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+          <TabsTrigger value="recent" className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 py-2 text-xs sm:text-sm">
             <List className="h-4 w-4" />
-            <span className="hidden sm:inline">Recent</span>
             <span className="sm:hidden">Activity</span>
+            <span className="hidden sm:inline">Recent Activity</span>
           </TabsTrigger>
         </TabsList>
 

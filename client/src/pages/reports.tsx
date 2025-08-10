@@ -174,25 +174,25 @@ export default function ReportsPage() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
         <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 mobile-tabs">
-          <TabsTrigger value="overview" className="flex items-center justify-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+          <TabsTrigger value="overview" className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 py-2 text-xs sm:text-sm">
             <BarChart3 className="h-4 w-4" />
-            <span className="hidden sm:inline">Smart</span>
             <span className="sm:hidden">Insights</span>
+            <span className="hidden sm:inline">Smart Insights</span>
           </TabsTrigger>
-          <TabsTrigger value="trends" className="flex items-center justify-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+          <TabsTrigger value="trends" className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 py-2 text-xs sm:text-sm">
             <TrendingUp className="h-4 w-4" />
-            <span className="hidden sm:inline">Trend</span>
-            <span className="sm:hidden">Analysis</span>
+            <span className="sm:hidden">Trends</span>
+            <span className="hidden sm:inline">Trend Analysis</span>
           </TabsTrigger>
-          <TabsTrigger value="charts" className="flex items-center justify-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+          <TabsTrigger value="charts" className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 py-2 text-xs sm:text-sm">
             <PieChart className="h-4 w-4" />
-            <span className="hidden sm:inline">Visual</span>
-            <span className="sm:hidden">Reports</span>
+            <span className="sm:hidden">Charts</span>
+            <span className="hidden sm:inline">Visual Reports</span>
           </TabsTrigger>
-          <TabsTrigger value="export" className="flex items-center justify-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+          <TabsTrigger value="export" className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 py-2 text-xs sm:text-sm">
             <Download className="h-4 w-4" />
-            <span className="hidden sm:inline">Export Data</span>
             <span className="sm:hidden">Export</span>
+            <span className="hidden sm:inline">Export Data</span>
           </TabsTrigger>
         </TabsList>
 
