@@ -21,6 +21,7 @@ import {
   ArrowUpRight,
   ArrowDownRight
 } from "lucide-react";
+import { SyncDigest } from "./sync-digest";
 import { formatCurrency, formatDate } from "@/lib/financial-utils";
 import { 
   PieChart as RechartsPieChart,
@@ -650,6 +651,11 @@ export default function MintStyleOverview({ className }: MintStyleOverviewProps)
             </Card>
           </div>
         </div>
+      </div>
+
+      {/* Sync Digest Section */}
+      <div className="mt-8">
+        <SyncDigest />
       </div>
     </div>
   );

@@ -232,3 +232,104 @@ export const budgetWizardSchema = z.object({
 });
 
 export type BudgetWizardData = z.infer<typeof budgetWizardSchema>;
+
+// Events tracking for KPIs and analytics
+export const events = pgTable("events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id"),
+  eventType: varchar("event_type", { length: 50 }).notNull(), // sync_start, sync_complete, reauth_shown, reauth_completed, digest_viewed, tile_view, tile_click
+  eventData: jsonb("event_data"), // Additional data like latency, tile_type, institution_id, etc.
+  institutionId: varchar("institution_id"), // For sync-related events
+  latencyMs: integer("latency_ms"), // For performance tracking
+  success: boolean("success"), // For error tracking
+  errorMessage: text("error_message"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Sync status tracking per institution
+export const syncStatus = pgTable("sync_status", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  institutionId: varchar("institution_id").notNull(),
+  status: varchar("status", { length: 20 }).notNull(), // success, failed, reauth_required, pending
+  lastSyncAt: timestamp("last_sync_at"),
+  lastSuccessAt: timestamp("last_success_at"),
+  retryCount: integer("retry_count").default(0),
+  maxRetries: integer("max_retries").default(3),
+  nextRetryAt: timestamp("next_retry_at"),
+  errorMessage: text("error_message"),
+  newTransactionsCount: integer("new_transactions_count").default(0),
+  updatedTransactionsCount: integer("updated_transactions_count").default(0),
+  duplicatesRemovedCount: integer("duplicates_removed_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// APY offers tracking
+export const apyOffers = pgTable("apy_offers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  bank: text("bank").notNull(),
+  productName: text("product_name").notNull(),
+  apyPct: decimal("apy_pct", { precision: 5, scale: 2 }).notNull(),
+  apyBps: integer("apy_bps").notNull(),
+  minDeposit: decimal("min_deposit", { precision: 10, scale: 2 }).default("0"),
+  directDepositRequired: boolean("direct_deposit_required").default(false),
+  monthlyFee: decimal("monthly_fee", { precision: 6, scale: 2 }).default("0"),
+  productUrl: text("product_url"),
+  sourceUrl: text("source_url"),
+  asOfDate: timestamp("as_of_date").notNull(),
+  notes: text("notes"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Bills and subscriptions tracking
+export const subscriptions = pgTable("subscriptions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  name: text("name").notNull(),
+  type: varchar("type", { length: 20 }).notNull(), // bill, subscription, recurring_payment
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  frequency: varchar("frequency", { length: 20 }).notNull(), // monthly, yearly, weekly, quarterly
+  nextDueDate: timestamp("next_due_date"),
+  categoryId: varchar("category_id"),
+  isActive: boolean("is_active").default(true),
+  autoDetected: boolean("auto_detected").default(false), // If detected from transaction patterns
+  merchantName: text("merchant_name"),
+  lastChargeTransactionId: varchar("last_charge_transaction_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertEventSchema = createInsertSchema(events).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertSyncStatusSchema = createInsertSchema(syncStatus).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertApyOfferSchema = createInsertSchema(apyOffers).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertEvent = z.infer<typeof insertEventSchema>;
+export type Event = typeof events.$inferSelect;
+export type InsertSyncStatus = z.infer<typeof insertSyncStatusSchema>;
+export type SyncStatus = typeof syncStatus.$inferSelect;
+export type InsertApyOffer = z.infer<typeof insertApyOfferSchema>;
+export type ApyOffer = typeof apyOffers.$inferSelect;
+export type InsertSubscription = z.infer<typeof insertSubscriptionSchema>;
+export type Subscription = typeof subscriptions.$inferSelect;

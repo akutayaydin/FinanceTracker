@@ -641,6 +641,106 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
 
+  // Sync Digest API endpoints
+  app.get("/api/sync/digest", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User ID not found" });
+      }
+
+      const { SyncDigestService, EventLogger } = await import("./syncDigest");
+      const digest = await SyncDigestService.getSyncDigest(userId);
+      await EventLogger.logDigestViewed(userId);
+      
+      res.json(digest);
+    } catch (error) {
+      console.error("Error fetching sync digest:", error);
+      res.status(500).json({ message: "Failed to fetch sync digest" });
+    }
+  });
+
+  app.get("/api/sync/apy-opportunities", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User ID not found" });
+      }
+
+      const { SyncDigestService, EventLogger } = await import("./syncDigest");
+      const opportunities = await SyncDigestService.getApyOpportunities(userId);
+      await EventLogger.logTileView(userId, "apy");
+      
+      res.json(opportunities);
+    } catch (error) {
+      console.error("Error fetching APY opportunities:", error);
+      res.status(500).json({ message: "Failed to fetch APY opportunities" });
+    }
+  });
+
+  app.get("/api/sync/bills-subscriptions", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User ID not found" });
+      }
+
+      const { SyncDigestService, EventLogger } = await import("./syncDigest");
+      const billsData = await SyncDigestService.getBillsAndSubscriptions(userId);
+      await EventLogger.logTileView(userId, "bills");
+      
+      res.json(billsData);
+    } catch (error) {
+      console.error("Error fetching bills and subscriptions:", error);
+      res.status(500).json({ message: "Failed to fetch bills and subscriptions" });
+    }
+  });
+
+  app.post("/api/sync/retry/:institutionId", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      const institutionId = req.params.institutionId;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User ID not found" });
+      }
+
+      const { SyncDigestService, EventLogger } = await import("./syncDigest");
+      await SyncDigestService.scheduleRetry(userId, institutionId);
+      await EventLogger.logEvent({
+        userId,
+        institutionId,
+        eventType: "retry_scheduled",
+        success: true,
+        eventData: { action: "manual_retry" },
+      });
+      
+      res.json({ message: "Retry scheduled successfully" });
+    } catch (error) {
+      console.error("Error scheduling retry:", error);
+      res.status(500).json({ message: "Failed to schedule retry" });
+    }
+  });
+
+  app.post("/api/events/tile-click", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      const { tileType } = req.body;
+      
+      if (!userId || !tileType) {
+        return res.status(400).json({ message: "Missing required fields" });
+      }
+
+      const { EventLogger } = await import("./syncDigest");
+      await EventLogger.logTileClick(userId, tileType);
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error logging tile click:", error);
+      res.status(500).json({ message: "Failed to log tile click" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
