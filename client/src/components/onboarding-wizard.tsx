@@ -222,16 +222,30 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                 <p className="text-green-700 text-sm">Your financial data is ready for analysis.</p>
               </div>
             ) : (
-              <div className="max-w-md mx-auto">
+              <div className="max-w-lg mx-auto">
                 <FileUploadZone
                   onUploadComplete={() => {
                     queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
                   }}
                 />
-                <div className="text-center mt-4">
-                  <p className="text-sm text-gray-500">
-                    Supported formats: CSV files from most banks and financial institutions.
-                  </p>
+                <div className="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
+                  <div className="flex items-start">
+                    <div className="flex-shrink-0">
+                      <div className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center">
+                        <span className="text-blue-600 font-bold text-sm">?</span>
+                      </div>
+                    </div>
+                    <div className="ml-3">
+                      <h4 className="text-sm font-medium text-blue-900">How to get your transaction data:</h4>
+                      <div className="mt-2 text-xs text-blue-700">
+                        <ul className="list-disc list-inside space-y-1">
+                          <li>Download CSV from your bank's website or mobile app</li>
+                          <li>Export from apps like Mint, YNAB, or Personal Capital</li>
+                          <li>Use bank statements in CSV or Excel format</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             )}

@@ -115,31 +115,79 @@ export default function FileUploadZone() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      {/* Main Upload Button */}
+      <div className="text-center">
+        <div 
+          {...getRootProps()} 
+          className="inline-block"
+        >
+          <input {...getInputProps()} />
+          <Button 
+            size="lg"
+            className={cn(
+              "bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-8 py-4 text-lg font-semibold shadow-lg transition-all duration-200 transform hover:scale-105",
+              isDragActive && "scale-105 shadow-xl"
+            )}
+          >
+            <CloudUpload className="w-6 h-6 mr-3" />
+            {isDragActive ? "Drop Files Here!" : "Choose Files to Upload"}
+          </Button>
+        </div>
+        
+        <div className="mt-4 text-sm text-gray-600">
+          <p className="font-medium mb-2">Supported file formats:</p>
+          <div className="flex items-center justify-center space-x-6">
+            <span className="flex items-center">
+              <FileText className="w-4 h-4 mr-1 text-green-600" />
+              CSV Files
+            </span>
+            <span className="flex items-center">
+              <FileText className="w-4 h-4 mr-1 text-blue-600" />
+              Excel Files
+            </span>
+          </div>
+          <p className="text-xs text-gray-500 mt-2">Maximum file size: 10MB per file</p>
+        </div>
+      </div>
+
+      {/* Alternative: Drag & Drop Area */}
+      <div className="relative">
+        <div className="absolute inset-0 flex items-center">
+          <div className="w-full border-t border-gray-200"></div>
+        </div>
+        <div className="relative flex justify-center text-sm">
+          <span className="px-3 bg-white text-gray-500">or drag and drop files below</span>
+        </div>
+      </div>
+
       <div 
         {...getRootProps()} 
         className={cn(
-          "border-2 border-dashed rounded-xl p-8 text-center transition-colors cursor-pointer",
+          "border-2 border-dashed rounded-xl p-6 text-center transition-all duration-200 cursor-pointer",
           isDragActive 
-            ? "border-financial-primary bg-slate-50" 
-            : "border-slate-300 hover:border-financial-primary hover:bg-slate-50"
+            ? "border-blue-400 bg-blue-50 scale-105" 
+            : "border-gray-300 hover:border-blue-400 hover:bg-gray-50"
         )}
       >
         <input {...getInputProps()} />
-        <div className="flex flex-col items-center space-y-4">
-          <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center">
-            <CloudUpload className="w-8 h-8 text-slate-400" />
+        <div className="flex flex-col items-center space-y-3">
+          <div className={cn(
+            "w-12 h-12 rounded-full flex items-center justify-center transition-colors",
+            isDragActive ? "bg-blue-100" : "bg-gray-100"
+          )}>
+            <CloudUpload className={cn(
+              "w-6 h-6",
+              isDragActive ? "text-blue-600" : "text-gray-400"
+            )} />
           </div>
           <div>
-            <p className="text-lg font-medium text-slate-900">
-              {isDragActive ? "Drop your files here" : "Drop your CSV or Excel files here"}
+            <p className="text-base font-medium text-gray-900">
+              {isDragActive ? "Drop your files here!" : "Drag files here"}
             </p>
-            <p className="text-slate-600">or click to browse</p>
-          </div>
-          <div className="flex items-center space-x-4 text-sm text-slate-500">
-            <span><FileText className="w-4 h-4 inline mr-1" />CSV</span>
-            <span><FileText className="w-4 h-4 inline mr-1" />Excel</span>
-            <span>Max 10MB</span>
+            <p className="text-sm text-gray-500 mt-1">
+              CSV and Excel files accepted
+            </p>
           </div>
         </div>
       </div>
