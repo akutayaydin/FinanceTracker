@@ -13,11 +13,19 @@ import { useQuery } from "@tanstack/react-query";
 export default function UploadPage() {
   const [activeTab, setActiveTab] = useState("upload");
 
-  const { data: transactions = [] } = useQuery({
+  const { data: transactions = [], isLoading, error } = useQuery({
     queryKey: ["/api/transactions"],
   });
 
-  const hasData = transactions.length > 0;
+  const hasData = (transactions as any[]).length > 0;
+  
+  // Debug logging
+  console.log("Upload page data:", {
+    transactionsCount: (transactions as any[]).length,
+    isLoading,
+    error,
+    hasData
+  });
 
   return (
     <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 pt-16 md:pt-6">

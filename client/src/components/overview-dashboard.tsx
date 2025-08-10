@@ -54,17 +54,42 @@ export default function OverviewDashboard() {
   const [timeRange, setTimeRange] = useState("6m");
   const [activeMetric, setActiveMetric] = useState("spending");
 
-  const { data: transactions = [] } = useQuery({
+  const { data: transactions = [], isLoading: transactionsLoading, error: transactionsError } = useQuery({
     queryKey: ["/api/transactions"],
   });
 
-  const { data: budgets = [] } = useQuery({
+  const { data: budgets = [], isLoading: budgetsLoading } = useQuery({
     queryKey: ["/api/budgets"],
   });
 
-  const { data: accounts = [] } = useQuery({
+  const { data: accounts = [], isLoading: accountsLoading } = useQuery({
     queryKey: ["/api/accounts"],
   });
+
+  // Early loading state
+  if (transactionsLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="text-center py-12">
+          <div className="text-lg font-medium text-gray-600">Loading your financial data...</div>
+        </div>
+      </div>
+    );
+  }
+
+  // Error state
+  if (transactionsError) {
+    return (
+      <div className="space-y-6">
+        <div className="text-center py-12">
+          <div className="text-lg font-medium text-red-600">Unable to load transaction data</div>
+          <div className="text-sm text-gray-500 mt-2">
+            {transactionsError instanceof Error ? transactionsError.message : "Please try logging in again"}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // Calculate key metrics
   const { totalIncome, totalExpenses, netIncome } = calculateProfitLoss(transactions as any[], defaultCategories);
