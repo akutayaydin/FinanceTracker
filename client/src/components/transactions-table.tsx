@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Download, TrendingUp, TrendingDown, Edit3, Save, X, Trash2 } from "lucide-react";
+import { Search, Download, TrendingUp, TrendingDown, Edit3, Save, X, Trash2, Building2, Upload } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/financial-utils";
 import { useToast } from "@/hooks/use-toast";
 import { defaultCategories, getLedgerTypeColor, getLedgerTypeLabel } from "@/lib/transaction-classifier";
@@ -209,7 +209,7 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Date</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-48 sm:w-auto">Description</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Category</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Ledger Type</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Source</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Amount</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Actions</th>
                 </tr>
@@ -259,15 +259,21 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
                         )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        {(() => {
-                          const category = defaultCategories.find(c => c.name === transaction.category);
-                          const ledgerType = category?.ledgerType || 'EXPENSE';
-                          return (
-                            <Badge variant="outline" className={getLedgerTypeColor(ledgerType)}>
-                              {getLedgerTypeLabel(ledgerType)}
-                            </Badge>
-                          );
-                        })()}
+                        {transaction.source === 'plaid' ? (
+                          <Badge variant="secondary" className="bg-green-100 text-green-800">
+                            <Building2 className="w-3 h-3 mr-1" />
+                            Bank Import
+                          </Badge>
+                        ) : transaction.source === 'csv' ? (
+                          <Badge variant="secondary" className="bg-blue-100 text-blue-800">
+                            <Upload className="w-3 h-3 mr-1" />
+                            CSV Upload
+                          </Badge>
+                        ) : (
+                          <Badge variant="secondary" className="bg-gray-100 text-gray-800">
+                            Manual Entry
+                          </Badge>
+                        )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         {isEditing ? (

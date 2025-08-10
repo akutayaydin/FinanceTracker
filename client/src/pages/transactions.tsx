@@ -68,7 +68,7 @@ export default function TransactionsPage() {
                 Complete Transaction History
               </CardTitle>
               <p className="text-sm text-gray-600">
-                All your imported transactions in chronological order
+                All your transactions including data imported from connected bank accounts via Plaid
               </p>
             </CardHeader>
             <CardContent>
