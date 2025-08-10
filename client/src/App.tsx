@@ -21,6 +21,7 @@ import Sidebar from "@/components/sidebar";
 import MobileTopNav from "@/components/mobile-top-nav";
 import { OnboardingWizard } from "@/components/onboarding-wizard";
 import { SetupReminderBanner } from "@/components/setup-reminder-banner";
+import AdminPanel from "@/pages/admin";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -77,6 +78,7 @@ function Router() {
             <Route path="/goals" component={Goals} />
             <Route path="/reports" component={Reports} />
             <Route path="/settings" component={Settings} />
+            <Route path="/admin" component={AdminPanel} />
             <Route component={NotFound} />
           </Switch>
         </div>

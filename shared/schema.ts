@@ -98,6 +98,7 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   onboardingCompleted: boolean("onboarding_completed").default(false),
   onboardingSkipped: boolean("onboarding_skipped").default(false),
+  isAdmin: boolean("is_admin").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

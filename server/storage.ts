@@ -17,6 +17,22 @@ export interface IStorage {
   upsertUser(user: UpsertUser): Promise<User>;
   updateUser(userId: string, updates: Partial<InsertUser>): Promise<User>;
   updateUserOnboarding(userId: string, completed: boolean): Promise<User>;
+  
+  // Admin methods
+  getAdminStats(): Promise<{
+    totalUsers: number;
+    totalTransactions: number;
+    totalBudgets: number;
+    totalAccounts: number;
+    newUsersThisWeek: number;
+    avgTransactionsPerUser: number;
+  }>;
+  getAllUsersWithStats(): Promise<Array<User & {
+    transactionCount: number;
+    budgetCount: number;
+    accountCount: number;
+  }>>;
+  resetUserData(userId: string): Promise<void>;
 
   // Transaction methods
   getTransactions(userId?: string, filters?: TransactionFilters): Promise<Transaction[]>;
@@ -587,6 +603,86 @@ export class DatabaseStorage implements IStorage {
       .from(transactions)
       .where(eq(transactions.externalTransactionId, externalId));
     return transaction || undefined;
+  }
+  // Admin methods implementation
+  async getAdminStats(): Promise<{
+    totalUsers: number;
+    totalTransactions: number;
+    totalBudgets: number;
+    totalAccounts: number;
+    newUsersThisWeek: number;
+    avgTransactionsPerUser: number;
+  }> {
+    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    
+    const [usersResult] = await db.execute(sql`SELECT COUNT(*) as total FROM users`);
+    const [newUsersResult] = await db.execute(sql`
+      SELECT COUNT(*) as count FROM users 
+      WHERE created_at >= ${weekAgo.toISOString()}
+    `);
+    const [transactionsResult] = await db.execute(sql`SELECT COUNT(*) as total FROM transactions`);
+    const [budgetsResult] = await db.execute(sql`SELECT COUNT(*) as total FROM budgets`);
+    const [accountsResult] = await db.execute(sql`SELECT COUNT(*) as total FROM accounts`);
+    
+    const totalUsers = Number((usersResult as any).total) || 0;
+    const totalTransactions = Number((transactionsResult as any).total) || 0;
+    const avgTransactionsPerUser = totalUsers > 0 ? Math.round(totalTransactions / totalUsers) : 0;
+    
+    return {
+      totalUsers,
+      totalTransactions,
+      totalBudgets: Number((budgetsResult as any).total) || 0,
+      totalAccounts: Number((accountsResult as any).total) || 0,
+      newUsersThisWeek: Number((newUsersResult as any).count) || 0,
+      avgTransactionsPerUser,
+    };
+  }
+
+  async getAllUsersWithStats(): Promise<Array<User & {
+    transactionCount: number;
+    budgetCount: number;
+    accountCount: number;
+  }>> {
+    const allUsers = await db.select().from(users);
+    const usersWithStats = [];
+    
+    for (const user of allUsers) {
+      const [transactionCountResult] = await db.execute(sql`
+        SELECT COUNT(*) as count FROM transactions WHERE user_id = ${user.id}
+      `);
+      const [budgetCountResult] = await db.execute(sql`
+        SELECT COUNT(*) as count FROM budgets WHERE user_id = ${user.id}
+      `);
+      const [accountCountResult] = await db.execute(sql`
+        SELECT COUNT(*) as count FROM accounts WHERE user_id = ${user.id}
+      `);
+      
+      usersWithStats.push({
+        ...user,
+        transactionCount: Number((transactionCountResult as any).count) || 0,
+        budgetCount: Number((budgetCountResult as any).count) || 0,
+        accountCount: Number((accountCountResult as any).count) || 0,
+      });
+    }
+    
+    return usersWithStats;
+  }
+
+  async resetUserData(userId: string): Promise<void> {
+    // Delete user's data but keep the user account
+    await db.delete(transactions).where(eq(transactions.userId, userId));
+    await db.delete(budgets).where(eq(budgets.userId, userId));
+    await db.delete(goals).where(eq(goals.userId, userId));
+    await db.delete(accounts).where(eq(accounts.userId, userId));
+    
+    // Reset onboarding status
+    await db.update(users)
+      .set({ 
+        onboardingCompleted: false, 
+        onboardingSkipped: false,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId));
   }
 }
 

@@ -869,6 +869,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin routes (protected by admin middleware)
+  const isAdmin = async (req: any, res: any, next: any) => {
+    try {
+      const userId = (req.user as any)?.claims?.sub || (req.session as any)?.userId;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      
+      const user = await storage.getUser(userId);
+      if (!user?.isAdmin) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+      
+      next();
+    } catch (error) {
+      res.status(500).json({ message: "Admin check failed" });
+    }
+  };
+
+  app.get("/api/admin/stats", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const stats = await storage.getAdminStats();
+      res.json(stats);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get admin stats" });
+    }
+  });
+
+  app.get("/api/admin/users", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const users = await storage.getAllUsersWithStats();
+      res.json(users);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get users" });
+    }
+  });
+
+  app.post("/api/admin/users/:userId/reset", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      await storage.resetUserData(userId);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to reset user data" });
+    }
+  });
+
+  app.patch("/api/admin/users/:userId/admin", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const { isAdmin: makeAdmin } = req.body;
+      await storage.updateUser(userId, { isAdmin: makeAdmin });
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update admin status" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

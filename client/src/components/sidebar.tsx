@@ -79,6 +79,15 @@ const navigation = [
   },
 ];
 
+const adminNavigation = [
+  {
+    name: "Admin Panel",
+    href: "/admin",
+    icon: Shield,
+    description: "System administration & user management"
+  },
+];
+
 interface SidebarProps {
   isMobileMenuOpen?: boolean;
   setIsMobileMenuOpen?: (open: boolean) => void;
@@ -95,6 +104,7 @@ export default function Sidebar({ isMobileMenuOpen = false, setIsMobileMenuOpen 
     email: string;
     name?: string;
     avatar?: string;
+    isAdmin?: boolean;
   }>({
     queryKey: ["/api/auth/user"],
   });
@@ -220,7 +230,38 @@ export default function Sidebar({ isMobileMenuOpen = false, setIsMobileMenuOpen 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium truncate">{item.name}</span>
-
+                    </div>
+                    <p className={cn(
+                      "text-xs mt-0.5 truncate hidden sm:block",
+                      isActive ? "text-white/80" : "text-slate-500"
+                    )}>
+                      {item.description}
+                    </p>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+          
+          {/* Admin Navigation - Only for admin users */}
+          {user?.isAdmin && adminNavigation.map((item) => {
+            const isActive = location === item.href;
+            return (
+              <li key={item.name} className="border-t border-slate-200 pt-2 mt-2">
+                <Link 
+                  href={item.href} 
+                  className={cn(
+                    "flex items-start space-x-3 px-3 py-2.5 sm:py-3 rounded-lg transition-all duration-200 group touch-manipulation",
+                    isActive 
+                      ? "bg-red-600 text-white shadow-sm" 
+                      : "text-slate-700 hover:bg-red-50 hover:text-red-700 hover:shadow-sm active:bg-red-100"
+                  )}
+                  onClick={() => setIsMobileMenuOpen?.(false)}
+                >
+                  <item.icon className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0 mt-0.5" />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium truncate">{item.name}</span>
                     </div>
                     <p className={cn(
                       "text-xs mt-0.5 truncate hidden sm:block",
