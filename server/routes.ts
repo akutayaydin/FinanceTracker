@@ -210,7 +210,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         );
 
         // Check for specific fixes we want to force
-        const isUberLyftFix = transaction.category === 'Tips/Gig' && categorization.category === 'Transport > Rideshare';
+        const isUberLyftFix = transaction.category === 'Tips/Gig' && categorization.category === 'Transport';
         console.log(`Analyzing transaction: "${transaction.description}" | Current: "${transaction.category}" | Suggested: "${categorization.category}" | Confidence: ${categorization.confidence} | Type: ${categorization.type} | Amount: ${amountForCategorization} | UberLyftFix: ${isUberLyftFix}`);
 
         // Update if:

@@ -102,24 +102,12 @@ export const CATEGORY_TAXONOMY: CategoryTaxonomy[] = [
   },
   {
     primary: 'EXPENSE',
-    detailed: 'Transport > Gas',
+    detailed: 'Transport',
     type: 'EXPENSE',
     rules: [
       {
-        category: 'Transport > Gas',
-        keywords: ['gas', 'fuel', 'shell', 'exxon', 'chevron', 'bp', 'mobil', 'petro'],
-        priority: 9
-      }
-    ]
-  },
-  {
-    primary: 'EXPENSE',
-    detailed: 'Transport > Rideshare',
-    type: 'EXPENSE',
-    rules: [
-      {
-        category: 'Transport > Rideshare',
-        keywords: ['uber', 'lyft', 'rideshare', 'taxi', 'cab', 'uber trip', 'lyft ride'],
+        category: 'Transport',
+        keywords: ['uber', 'lyft', 'rideshare', 'taxi', 'cab', 'uber trip', 'lyft ride', 'gas', 'fuel', 'shell', 'exxon', 'chevron', 'bp', 'mobil', 'petro', 'parking', 'toll'],
         priority: 10  // Higher priority than Tips/Gig
       }
     ]
