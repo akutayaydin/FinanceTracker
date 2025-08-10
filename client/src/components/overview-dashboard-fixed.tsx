@@ -121,8 +121,10 @@ export default function OverviewDashboard() {
     const categoryTotals = (transactions as any[]).reduce((acc: any, transaction: any) => {
       if (!transaction.category) return acc;
       
-      const amount = Math.abs(parseFloat(transaction.amount || transaction.rawAmount || 0));
-      const isExpense = parseFloat(transaction.amount || transaction.rawAmount || 0) < 0;
+      // Use rawAmount for proper negative/positive detection, amount field is always positive
+      const rawAmount = parseFloat(transaction.rawAmount || 0);
+      const amount = Math.abs(rawAmount);
+      const isExpense = rawAmount < 0 || transaction.type === 'expense';
       if (!isExpense) return acc;
       
       acc[transaction.category] = (acc[transaction.category] || 0) + amount;
@@ -164,8 +166,8 @@ export default function OverviewDashboard() {
 
     return (budgets as any[]).map(budget => {
       const spent = currentMonthTransactions
-        .filter(t => t.category === budget.category && parseFloat(t.amount) < 0)
-        .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0);
+        .filter(t => t.category === budget.category && (parseFloat(t.rawAmount || 0) < 0 || t.type === 'expense'))
+        .reduce((sum, t) => sum + Math.abs(parseFloat(t.rawAmount || 0)), 0);
       
       const percentage = budget.amount > 0 ? (spent / budget.amount) * 100 : 0;
       const status = percentage > 100 ? "over" : percentage > 80 ? "warning" : "good";
@@ -230,12 +232,12 @@ export default function OverviewDashboard() {
     });
 
     const thisMonthSpending = thisMonthTransactions
-      .filter(t => parseFloat(t.amount) < 0)
-      .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0);
+      .filter(t => parseFloat(t.rawAmount || 0) < 0 || t.type === 'expense')
+      .reduce((sum, t) => sum + Math.abs(parseFloat(t.rawAmount || 0)), 0);
     
     const lastMonthSpending = lastMonthTransactions
-      .filter(t => parseFloat(t.amount) < 0)
-      .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0);
+      .filter(t => parseFloat(t.rawAmount || 0) < 0 || t.type === 'expense')
+      .reduce((sum, t) => sum + Math.abs(parseFloat(t.rawAmount || 0)), 0);
     
     const spendingChange = lastMonthSpending > 0 ? 
       ((thisMonthSpending - lastMonthSpending) / lastMonthSpending) * 100 : 0;
@@ -246,9 +248,9 @@ export default function OverviewDashboard() {
       transactionsCount: thisMonthTransactions.length,
       avgDailySpending: thisMonthSpending / new Date().getDate(),
       topCategory: thisMonthTransactions
-        .filter(t => parseFloat(t.amount) < 0)
+        .filter(t => parseFloat(t.rawAmount || 0) < 0 || t.type === 'expense')
         .reduce((acc: any, t) => {
-          acc[t.category] = (acc[t.category] || 0) + Math.abs(parseFloat(t.amount));
+          acc[t.category] = (acc[t.category] || 0) + Math.abs(parseFloat(t.rawAmount || 0));
           return acc;
         }, {})
     };
@@ -290,13 +292,14 @@ export default function OverviewDashboard() {
     
     const insights = [];
     
-    // Large expense alert
-    const avgExpense = recentTransactions
-      .filter(t => parseFloat(t.amount) < 0)
-      .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0) / Math.max(1, recentTransactions.filter(t => parseFloat(t.amount) < 0).length);
+    // Large expense alert - use rawAmount for proper expense detection
+    const expenseTransactions = recentTransactions.filter(t => parseFloat(t.rawAmount || 0) < 0 || t.type === 'expense');
+    const avgExpense = expenseTransactions.length > 0 
+      ? expenseTransactions.reduce((sum, t) => sum + Math.abs(parseFloat(t.rawAmount || 0)), 0) / expenseTransactions.length 
+      : 0;
     
-    const largeExpenses = recentTransactions
-      .filter(t => parseFloat(t.amount) < 0 && Math.abs(parseFloat(t.amount)) > avgExpense * 2)
+    const largeExpenses = expenseTransactions
+      .filter(t => Math.abs(parseFloat(t.rawAmount || 0)) > avgExpense * 2)
       .slice(0, 3);
 
     if (largeExpenses.length > 0) {
@@ -304,14 +307,14 @@ export default function OverviewDashboard() {
         type: "warning",
         title: "Unusual Large Expenses",
         description: `${largeExpenses.length} transactions significantly above your average`,
-        amount: largeExpenses.reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0),
+        amount: largeExpenses.reduce((sum, t) => sum + Math.abs(parseFloat(t.rawAmount || 0)), 0),
         icon: AlertCircle
       });
     }
 
-    // Income spike
+    // Income spike - use rawAmount for proper income detection
     const recentIncome = recentTransactions
-      .filter(t => parseFloat(t.amount) > 0)
+      .filter(t => parseFloat(t.rawAmount || 0) > 0 || t.type === 'income')
       .slice(0, 5);
     
     if (recentIncome.length > 0) {
@@ -319,7 +322,7 @@ export default function OverviewDashboard() {
         type: "positive",
         title: "Recent Income",
         description: `${recentIncome.length} income transactions in the last 50 activities`,
-        amount: recentIncome.reduce((sum, t) => sum + parseFloat(t.amount), 0),
+        amount: recentIncome.reduce((sum, t) => sum + Math.abs(parseFloat(t.rawAmount || 0)), 0),
         icon: TrendingUp
       });
     }
@@ -333,18 +336,17 @@ export default function OverviewDashboard() {
       .sort(([,a], [,b]) => (b as number) - (a as number))[0];
   }, [quickStats]);
 
-  // Debug logging
-  if ((transactions as any[]).length > 0) {
-    console.log("Overview Dashboard Data:", {
-      transactionsCount: (transactions as any[]).length,
-      sampleTransaction: (transactions as any[])[0],
-      budgetsCount: (budgets as any[]).length,
-      accountsCount: (accounts as any[]).length,
-      calculatedMetrics: { totalIncome, totalExpenses, netIncome },
-      categoryDataLength: categoryData.length,
-      timeSeriesLength: timeSeriesData.length
-    });
-  }
+  // Enhanced debug logging
+  console.log("Overview Dashboard Debug:", {
+    transactionsCount: (transactions as any[]).length,
+    transactionsLoading,
+    transactionsError: transactionsError?.message,
+    sampleTransactions: (transactions as any[]).slice(0, 3),
+    calculatedMetrics: { totalIncome, totalExpenses, netIncome },
+    categoryDataLength: categoryData.length,
+    timeSeriesLength: timeSeriesData.length,
+    quickStats
+  });
 
   // NOW WE CAN HAVE CONDITIONAL RETURNS AFTER ALL HOOKS
   
