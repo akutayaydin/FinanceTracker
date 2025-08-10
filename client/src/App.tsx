@@ -1,5 +1,5 @@
 import { Switch, Route } from "wouter";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -18,11 +18,13 @@ import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
 import { AccountsPage } from "@/pages/accounts";
 import Sidebar from "@/components/sidebar";
+import MobileTopNav from "@/components/mobile-top-nav";
 import { OnboardingWizard } from "@/components/onboarding-wizard";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
   const { shouldShowOnboarding, isLoading: onboardingLoading } = useOnboarding();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Normal cache management
   useEffect(() => {
@@ -53,8 +55,9 @@ function Router() {
 
   return (
     <div className="flex h-screen bg-slate-50">
-      <Sidebar />
+      <Sidebar isMobileMenuOpen={isMobileMenuOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} />
       <div className="flex-1 flex flex-col md:ml-0 ml-0">
+        <MobileTopNav onMenuClick={() => setIsMobileMenuOpen(true)} />
         <div className="flex-1 overflow-auto">
           <Switch>
             <Route path="/" component={Dashboard} />

@@ -4,6 +4,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
   Upload, 
   BarChart3, 
@@ -21,7 +22,10 @@ import {
   Zap,
   Home,
   ArrowRight,
-  RefreshCw
+  RefreshCw,
+  User,
+  Mail,
+  Shield
 } from "lucide-react";
 
 const navigation = [
@@ -35,15 +39,13 @@ const navigation = [
     name: "Connected Accounts", 
     href: "/accounts", 
     icon: Building, 
-    description: "Bank & credit card accounts",
-
+    description: "Bank & credit card accounts"
   },
   { 
     name: "Transactions", 
     href: "/transactions", 
     icon: CreditCard, 
-    description: "All transactions & categorization",
-
+    description: "All transactions & categorization"
   },
   { 
     name: "Budget Wizard", 
@@ -77,11 +79,25 @@ const navigation = [
   },
 ];
 
-export default function Sidebar() {
+interface SidebarProps {
+  isMobileMenuOpen?: boolean;
+  setIsMobileMenuOpen?: (open: boolean) => void;
+}
+
+export default function Sidebar({ isMobileMenuOpen = false, setIsMobileMenuOpen }: SidebarProps) {
   const [location] = useLocation();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Fetch current user data
+  const { data: user } = useQuery<{
+    id: string;
+    email: string;
+    name?: string;
+    avatar?: string;
+  }>({
+    queryKey: ["/api/auth/user"],
+  });
 
   const handleLogout = () => {
     window.location.href = '/api/logout';
@@ -139,34 +155,52 @@ export default function Sidebar() {
     }
   });
 
-  // Mobile menu button
-  const MobileMenuButton = () => (
-    <Button
-      variant="ghost"
-      size="sm"
-      className="md:hidden fixed top-4 left-4 z-50 bg-white shadow-md"
-      onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-    >
-      {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-    </Button>
-  );
+  const handleMobileMenuToggle = () => {
+    if (setIsMobileMenuOpen) {
+      setIsMobileMenuOpen(!isMobileMenuOpen);
+    }
+  };
 
   // Sidebar content
   const SidebarContent = () => (
     <>
-      <div className="p-6 border-b border-slate-200">
-        <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 bg-financial-primary rounded-lg flex items-center justify-center">
+      {/* User Profile Section */}
+      <div className="p-4 sm:p-6 border-b border-slate-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+        <div className="flex items-center space-x-3 mb-4">
+          <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
             <TrendingUp className="w-4 h-4 text-white" />
           </div>
           <div>
-            <h1 className="text-xl font-semibold text-slate-900">FinanceTracker</h1>
-            <p className="text-xs text-slate-500 mt-1">AI-Powered Personal Finance</p>
+            <h1 className="text-lg sm:text-xl font-semibold text-slate-900">FinanceTracker</h1>
+            <p className="text-xs text-slate-500">AI-Powered Personal Finance</p>
           </div>
         </div>
+        
+        {/* User Profile Card */}
+        {user && (
+          <div className="bg-white rounded-lg p-3 shadow-sm border">
+            <div className="flex items-center space-x-3">
+              <Avatar className="h-8 w-8">
+                <AvatarImage src={user.avatar} alt={user.name} />
+                <AvatarFallback className="bg-blue-100 text-blue-600 text-sm font-medium">
+                  {user.name ? user.name.split(' ').map((n: string) => n[0]).join('').toUpperCase() : 
+                   user.email ? user.email[0].toUpperCase() : 'U'}
+                </AvatarFallback>
+              </Avatar>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-slate-900 truncate">
+                  {user.name || 'User'}
+                </p>
+                <p className="text-xs text-slate-500 truncate">
+                  {user.email}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
       
-      <nav className="flex-1 p-4">
+      <nav className="flex-1 p-3 sm:p-4 overflow-y-auto">
         <ul className="space-y-1">
           {navigation.map((item) => {
             const isActive = location === item.href || (location === "/" && item.href === "/dashboard");
@@ -175,31 +209,21 @@ export default function Sidebar() {
                 <Link 
                   href={item.href} 
                   className={cn(
-                    "flex items-start space-x-3 px-3 py-3 rounded-lg transition-all duration-200 group",
+                    "flex items-start space-x-3 px-3 py-2.5 sm:py-3 rounded-lg transition-all duration-200 group touch-manipulation",
                     isActive 
-                      ? "bg-financial-primary text-white shadow-sm" 
-                      : "text-slate-700 hover:bg-slate-100 hover:shadow-sm"
+                      ? "bg-blue-600 text-white shadow-sm" 
+                      : "text-slate-700 hover:bg-slate-100 hover:shadow-sm active:bg-slate-200"
                   )}
-                  onClick={() => setIsMobileMenuOpen(false)}
+                  onClick={() => setIsMobileMenuOpen?.(false)}
                 >
-                  <item.icon className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                  <item.icon className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0 mt-0.5" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium truncate">{item.name}</span>
-                      {item.badge && (
-                        <span className={cn(
-                          "inline-flex items-center px-2 py-1 rounded-full text-xs font-medium",
-                          isActive
-                            ? "bg-white/20 text-white"
-                            : "bg-blue-100 text-blue-800"
-                        )}>
-                          <Zap className="w-3 h-3 mr-1" />
-                          {item.badge}
-                        </span>
-                      )}
+
                     </div>
                     <p className={cn(
-                      "text-xs mt-1 truncate",
+                      "text-xs mt-0.5 truncate hidden sm:block",
                       isActive ? "text-white/80" : "text-slate-500"
                     )}>
                       {item.description}
@@ -212,13 +236,13 @@ export default function Sidebar() {
         </ul>
         
         {/* Quick Actions */}
-        <div className="mt-6 pt-6 border-t border-slate-200">
-          <h3 className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-3">Quick Actions</h3>
-          <div className="space-y-2">
+        <div className="mt-4 sm:mt-6 pt-4 sm:pt-6 border-t border-slate-200">
+          <h3 className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-3 px-1">Quick Actions</h3>
+          <div className="space-y-1.5">
             <button 
               onClick={() => syncAllMutation.mutate()}
               disabled={syncAllMutation.isPending}
-              className="flex items-center space-x-2 px-3 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-lg transition-colors w-full text-left disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center space-x-2 px-3 py-2.5 text-xs sm:text-sm text-slate-600 hover:bg-slate-100 rounded-lg transition-colors w-full text-left disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
             >
               <RefreshCw className={cn("w-4 h-4", syncAllMutation.isPending && "animate-spin")} />
               <span>{syncAllMutation.isPending ? 'Syncing...' : 'Sync All Accounts'}</span>
@@ -226,22 +250,32 @@ export default function Sidebar() {
             <button 
               onClick={() => recategorizeMutation.mutate()}
               disabled={recategorizeMutation.isPending}
-              className="flex items-center space-x-2 px-3 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-lg transition-colors w-full text-left disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center space-x-2 px-3 py-2.5 text-xs sm:text-sm text-slate-600 hover:bg-slate-100 rounded-lg transition-colors w-full text-left disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
             >
               <Zap className={cn("w-4 h-4", recategorizeMutation.isPending && "animate-pulse")} />
               <span>{recategorizeMutation.isPending ? 'Processing...' : 'Auto-Categorize'}</span>
             </button>
-            
-            {/* Logout button integrated into quick actions */}
-            <div className="pt-3 mt-4 border-t border-slate-200">
-              <button
-                onClick={handleLogout}
-                className="flex items-center space-x-2 px-3 py-2 text-xs text-slate-600 hover:bg-red-50 hover:text-red-600 rounded-lg transition-colors w-full text-left font-medium"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>Sign Out</span>
-              </button>
-            </div>
+          </div>
+        </div>
+
+        {/* User Actions at Bottom */}
+        <div className="mt-4 pt-4 border-t border-slate-200">
+          <div className="space-y-1.5">
+            <Link 
+              href="/settings"
+              className="flex items-center space-x-2 px-3 py-2.5 text-xs sm:text-sm text-slate-600 hover:bg-slate-100 rounded-lg transition-colors w-full text-left touch-manipulation"
+              onClick={() => setIsMobileMenuOpen?.(false)}
+            >
+              <Settings className="w-4 h-4" />
+              <span>Account Settings</span>
+            </Link>
+            <button
+              onClick={handleLogout}
+              className="flex items-center space-x-2 px-3 py-2.5 text-xs sm:text-sm text-slate-600 hover:bg-red-50 hover:text-red-600 rounded-lg transition-colors w-full text-left font-medium touch-manipulation"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Sign Out</span>
+            </button>
           </div>
         </div>
       </nav>
@@ -250,24 +284,22 @@ export default function Sidebar() {
 
   return (
     <>
-      <MobileMenuButton />
-      
       {/* Mobile overlay */}
       {isMobileMenuOpen && (
         <div 
           className="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"
-          onClick={() => setIsMobileMenuOpen(false)}
+          onClick={() => setIsMobileMenuOpen?.(false)}
         />
       )}
 
       {/* Desktop sidebar */}
-      <div className="hidden md:flex bg-white w-64 border-r border-slate-200 flex-col">
+      <div className="hidden md:flex bg-white w-64 lg:w-72 border-r border-slate-200 flex-col min-h-screen">
         <SidebarContent />
       </div>
 
       {/* Mobile sidebar */}
       <div className={cn(
-        "fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 flex flex-col transform transition-transform duration-300 ease-in-out md:hidden",
+        "fixed inset-y-0 left-0 z-50 w-72 sm:w-80 bg-white border-r border-slate-200 flex flex-col transform transition-transform duration-300 ease-in-out md:hidden shadow-xl",
         isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
       )}>
         <SidebarContent />
