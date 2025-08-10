@@ -45,7 +45,7 @@ export default function Landing() {
     },
     {
       icon: <BarChart3 className="h-8 w-8" />,
-      title: "Mint-Style Dashboard",
+      title: "Executive Dashboard",
       description: "Comprehensive overview with account snapshots, spending trends, and interactive financial visualizations",
       highlight: "See your entire financial picture at a glance"
     },
@@ -168,11 +168,11 @@ export default function Landing() {
             <Button 
               variant="outline" 
               size="lg"
-              onClick={handleLogin}
+              onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}
               className="px-8 py-4 text-lg font-medium border-2 hover:bg-gray-50"
             >
-              <LogIn className="mr-2 h-5 w-5" />
-              Already Have Account? Sign In
+              See Features
+              <ChevronRight className="ml-2 h-5 w-5" />
             </Button>
           </div>
           
