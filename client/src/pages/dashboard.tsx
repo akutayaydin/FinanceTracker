@@ -3,8 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BarChart3, PieChart, TrendingUp, Upload, List, Target, Home, Activity, FileText } from "lucide-react";
-import MintStyleOverview from "@/components/mint-style-overview";
-import DeepAnalytics from "@/components/deep-analytics";
+import MobileOptimizedOverview from "@/components/mobile-optimized-overview";
+import MobileOptimizedDeepAnalytics from "@/components/mobile-optimized-deep-analytics";
 import TransactionsTable from "@/components/transactions-table";
 import { useQuery } from "@tanstack/react-query";
 
@@ -75,11 +75,11 @@ export default function Dashboard() {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
-          <MintStyleOverview />
+          <MobileOptimizedOverview />
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-6">
-          <DeepAnalytics />
+          <MobileOptimizedDeepAnalytics />
         </TabsContent>
 
         <TabsContent value="recent" className="space-y-6">
