@@ -34,7 +34,7 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
     },
   });
 
-  const { data: transactions, isLoading } = useQuery({
+  const { data: transactions, isLoading, error } = useQuery({
     queryKey: ["/api/transactions", { search }],
     queryFn: async () => {
       const params = new URLSearchParams();
@@ -43,7 +43,15 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
       const response = await fetch(`/api/transactions?${params}`);
       const data = await response.json();
       // Ensure we always return an array
-      return Array.isArray(data) ? data : [];
+      const result = Array.isArray(data) ? data : [];
+      console.log("TransactionsTable data:", {
+        responseStatus: response.status,
+        dataLength: result.length,
+        sampleData: result.slice(0, 2),
+        search,
+        limit
+      });
+      return result;
     },
   });
 
@@ -194,6 +202,23 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
             {[...Array(5)].map((_, i) => (
               <div key={i} className="h-12 bg-slate-100 rounded animate-pulse"></div>
             ))}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    console.error("TransactionsTable error:", error);
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Transactions</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-12">
+            <p className="text-lg font-medium text-red-600">Error loading transactions</p>
+            <p className="text-slate-600">{error instanceof Error ? error.message : "Please try refreshing"}</p>
           </div>
         </CardContent>
       </Card>
