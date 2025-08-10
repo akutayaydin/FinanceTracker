@@ -39,7 +39,7 @@ function Router() {
           <Sidebar />
           <div className="flex-1 flex flex-col">
             <Switch>
-              <Route path="/" component={Home} />
+              <Route path="/" component={Dashboard} />
               <Route path="/upload" component={Upload} />
               <Route path="/dashboard" component={Dashboard} />
               <Route path="/transactions" component={Transactions} />
