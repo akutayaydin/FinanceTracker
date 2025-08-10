@@ -168,10 +168,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get all categories (protected route)
   app.get("/api/categories", isAuthenticated, async (req, res) => {
     try {
-      const categories = await storage.getCategories();
-      res.json(categories);
+      const { TransactionCategorizer } = await import('../shared/categories');
+      const categorizer = new TransactionCategorizer();
+      const allCategories = categorizer.getAllCategories();
+      
+      // Return both database categories and new taxonomy categories
+      const dbCategories = await storage.getCategories();
+      const combinedCategories = [...new Set([...dbCategories.map(c => c.name), ...allCategories])];
+      
+      res.json(combinedCategories.map(name => ({ name })));
     } catch (error) {
       res.status(500).json({ message: "Failed to get categories" });
+    }
+  });
+
+  // Re-categorize existing transactions endpoint
+  app.post("/api/transactions/recategorize", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User ID not found" });
+      }
+
+      const { TransactionCategorizer } = await import('../shared/categories');
+      const categorizer = new TransactionCategorizer();
+      
+      // Get all user transactions
+      const transactions = await storage.getTransactions(userId);
+      let updatedCount = 0;
+      
+      for (const transaction of transactions) {
+        // Skip if already well-categorized (not 'Other' or generic categories)
+        if (transaction.category && 
+            transaction.category !== 'Other' && 
+            transaction.category !== 'Uncategorized' &&
+            !transaction.category.startsWith('Food & Dining') && // Update old categories
+            !transaction.category.startsWith('Transportation')) {
+          continue;
+        }
+
+        const categorization = categorizer.categorize(
+          transaction.description,
+          parseFloat(transaction.amount),
+          transaction.merchant || undefined
+        );
+
+        if (categorization.confidence > 0.3) { // Only update if confident
+          await storage.updateTransaction(transaction.id, {
+            category: categorization.category
+          });
+          updatedCount++;
+        }
+      }
+
+      res.json({ 
+        success: true, 
+        message: `Re-categorized ${updatedCount} transactions`,
+        updatedCount 
+      });
+    } catch (error) {
+      console.error('Re-categorization error:', error);
+      res.status(500).json({ message: "Failed to re-categorize transactions" });
     }
   });
 

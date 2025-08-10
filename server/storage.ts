@@ -183,6 +183,23 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createTransaction(transaction: InsertTransaction): Promise<Transaction> {
+    // Auto-categorize if category is not provided or is generic
+    if (!transaction.category || transaction.category === 'Other' || transaction.category === 'Uncategorized') {
+      try {
+        const { TransactionCategorizer } = await import('../shared/categories');
+        const categorizer = new TransactionCategorizer();
+        const categorization = categorizer.categorize(
+          transaction.description,
+          parseFloat(transaction.amount),
+          transaction.merchant
+        );
+        transaction.category = categorization.category;
+      } catch (error) {
+        console.error('Auto-categorization failed:', error);
+        transaction.category = transaction.category || 'Other';
+      }
+    }
+
     const [newTransaction] = await db
       .insert(transactions)
       .values({
@@ -195,11 +212,32 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createTransactions(transactionList: InsertTransaction[]): Promise<Transaction[]> {
-    const insertData = transactionList.map(transaction => ({
-      ...transaction,
-      rawAmount: transaction.rawAmount?.toString() || transaction.amount,
-      amount: transaction.amount,
-    }));
+    // Auto-categorize transactions
+    const { TransactionCategorizer } = await import('../shared/categories');
+    const categorizer = new TransactionCategorizer();
+    
+    const insertData = transactionList.map(transaction => {
+      // Auto-categorize if category is not provided or is generic
+      if (!transaction.category || transaction.category === 'Other' || transaction.category === 'Uncategorized') {
+        try {
+          const categorization = categorizer.categorize(
+            transaction.description,
+            parseFloat(transaction.amount),
+            transaction.merchant
+          );
+          transaction.category = categorization.category;
+        } catch (error) {
+          console.error('Auto-categorization failed for transaction:', transaction.description, error);
+          transaction.category = transaction.category || 'Other';
+        }
+      }
+
+      return {
+        ...transaction,
+        rawAmount: transaction.rawAmount?.toString() || transaction.amount,
+        amount: transaction.amount,
+      };
+    });
 
     const newTransactions = await db
       .insert(transactions)
@@ -450,11 +488,21 @@ export class DatabaseStorage implements IStorage {
           end_date: new Date().toISOString().split('T')[0],
         });
 
-        // Store new transactions
+        // Store new transactions with automatic categorization
+        const { TransactionCategorizer } = await import('../shared/categories');
+        const categorizer = new TransactionCategorizer();
+        
         for (const plaidTx of transactionsResponse.data.transactions) {
           const existingTx = await this.getTransactionByExternalId(plaidTx.transaction_id);
           
           if (!existingTx) {
+            // Auto-categorize the transaction
+            const categorization = categorizer.categorize(
+              plaidTx.name,
+              -plaidTx.amount, // Convert to our amount format
+              plaidTx.merchant_name || undefined
+            );
+            
             await this.createTransaction({
               userId: account.userId,
               accountId: accountId,
@@ -463,7 +511,7 @@ export class DatabaseStorage implements IStorage {
               amount: Math.abs(plaidTx.amount).toString(),
               description: plaidTx.name,
               merchant: plaidTx.merchant_name || undefined,
-              category: plaidTx.category?.[0] || 'Other',
+              category: categorization.category,
               type: plaidTx.amount > 0 ? 'expense' : 'income',
               date: new Date(plaidTx.date),
               source: 'plaid',
