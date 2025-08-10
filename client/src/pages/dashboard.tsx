@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BarChart3, PieChart, TrendingUp, Upload, List, Target, Home, Activity, FileText } from "lucide-react";
-import OverviewDashboard from "@/components/overview-dashboard-fixed";
+import MintStyleOverview from "@/components/mint-style-overview";
 import EnhancedAnalytics from "@/components/enhanced-analytics";
 import TransactionsTable from "@/components/transactions-table";
 import { useQuery } from "@tanstack/react-query";
@@ -75,7 +75,7 @@ export default function Dashboard() {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
-          <OverviewDashboard />
+          <MintStyleOverview />
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-6">
