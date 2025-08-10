@@ -11,7 +11,7 @@ Preferred communication style: Simple, everyday language.
 ## Recent Changes
 
 ### Authentication Implementation (January 10, 2025)
-- Added complete Gmail-based authentication system using Replit's OpenID Connect
+- Added complete email-based authentication system using Replit's OpenID Connect
 - Implemented landing page for non-authenticated users with sign-in functionality
 - Created protected routes that require authentication for all financial data access
 - Added user sessions stored in PostgreSQL database for secure session management

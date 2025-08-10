@@ -28,7 +28,7 @@ export default function Landing() {
           </div>
           <Button onClick={handleLogin} className="flex items-center gap-2">
             <LogIn className="w-4 h-4" />
-            Sign in with Gmail
+            Sign In
           </Button>
         </div>
       </header>
@@ -50,7 +50,7 @@ export default function Landing() {
           <div className="flex gap-4 justify-center">
             <Button onClick={handleLogin} size="lg" className="flex items-center gap-2">
               <Mail className="w-5 h-5" />
-              Get Started with Gmail
+              Get Started
             </Button>
             <Button variant="outline" size="lg">
               Learn More
@@ -133,7 +133,7 @@ export default function Landing() {
             <CardContent>
               <p className="text-slate-600 dark:text-slate-300">
                 Your financial data is encrypted and stored securely. Sign in with 
-                your Gmail account for quick and safe access.
+                your email account for quick and safe access.
               </p>
             </CardContent>
           </Card>
@@ -149,7 +149,7 @@ export default function Landing() {
           </p>
           <Button onClick={handleLogin} size="lg" className="flex items-center gap-2 mx-auto">
             <Mail className="w-5 h-5" />
-            Sign Up with Gmail - It's Free
+            Sign Up - It's Free
           </Button>
         </div>
       </main>
