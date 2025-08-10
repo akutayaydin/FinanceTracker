@@ -24,7 +24,7 @@ function Router() {
   const { isAuthenticated, isLoading } = useAuth();
   const { shouldShowOnboarding, isLoading: onboardingLoading } = useOnboarding();
 
-  // Only clear user cache when needed
+  // Normal cache management
   useEffect(() => {
     if (isAuthenticated) {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
