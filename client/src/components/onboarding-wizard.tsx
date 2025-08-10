@@ -232,7 +232,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                   <div className="flex items-start">
                     <div className="flex-shrink-0">
                       <div className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center">
-                        <span className="text-blue-600 font-bold text-sm">?</span>
+                        <span className="text-blue-600 font-bold text-sm">💡</span>
                       </div>
                     </div>
                     <div className="ml-3">
@@ -344,35 +344,66 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 
       case "explore-dashboard":
         return (
-          <div className="space-y-6">
+          <div className="space-y-8">
             <div className="text-center">
-              <BarChart3 className="w-16 h-16 text-green-600 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold mb-2">You're All Set!</h3>
-              <p className="text-gray-600 mb-6">
-                Your FinanceTracker is ready. Explore your dashboard to see insights and start making informed financial decisions.
+              <div className="w-20 h-20 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <BarChart3 className="w-10 h-10 text-white" />
+              </div>
+              <h3 className="text-2xl font-bold text-gray-900 mb-3">Congratulations! You're All Set!</h3>
+              <p className="text-lg text-gray-600 mb-6 max-w-md mx-auto">
+                Your FinanceTracker is ready to help you take control of your finances. Let's explore what you can do next.
               </p>
             </div>
             
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mx-auto">
-              <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-4 rounded-lg">
-                <BarChart3 className="w-8 h-8 text-blue-600 mb-3" />
-                <h4 className="font-semibold text-blue-900 mb-2">Spending Insights</h4>
-                <p className="text-sm text-blue-700">View charts showing where your money goes</p>
-              </div>
-              <div className="bg-gradient-to-br from-green-50 to-green-100 p-4 rounded-lg">
-                <Target className="w-8 h-8 text-green-600 mb-3" />
-                <h4 className="font-semibold text-green-900 mb-2">Budget Progress</h4>
-                <p className="text-sm text-green-700">Track how well you're sticking to limits</p>
-              </div>
-              <div className="bg-gradient-to-br from-purple-50 to-purple-100 p-4 rounded-lg">
-                <Sparkles className="w-8 h-8 text-purple-600 mb-3" />
-                <h4 className="font-semibold text-purple-900 mb-2">Smart Alerts</h4>
-                <p className="text-sm text-purple-700">Get notified about unusual spending</p>
-              </div>
-              <div className="bg-gradient-to-br from-orange-50 to-orange-100 p-4 rounded-lg">
-                <Upload className="w-8 h-8 text-orange-600 mb-3" />
-                <h4 className="font-semibold text-orange-900 mb-2">Easy Updates</h4>
-                <p className="text-sm text-orange-700">Add new data anytime you need</p>
+            <div className="space-y-4 max-w-md mx-auto">
+              <Button 
+                onClick={() => window.location.href = '/dashboard'}
+                className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white py-4 text-lg font-semibold shadow-lg"
+              >
+                <BarChart3 className="w-6 h-6 mr-3" />
+                View My Financial Dashboard
+              </Button>
+              
+              <Button 
+                onClick={() => window.location.href = '/transactions'}
+                variant="outline"
+                className="w-full py-4 text-lg border-2 hover:bg-gray-50"
+              >
+                <Upload className="w-6 h-6 mr-3" />
+                Manage My Transactions
+              </Button>
+              
+              <Button 
+                onClick={() => window.location.href = '/budgets'}
+                variant="outline"
+                className="w-full py-4 text-lg border-2 hover:bg-gray-50"
+              >
+                <Target className="w-6 h-6 mr-3" />
+                Set Up Budgets & Goals
+              </Button>
+            </div>
+
+            <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl p-6 max-w-lg mx-auto">
+              <h4 className="font-semibold text-gray-900 mb-3 text-center">What happens next:</h4>
+              <div className="space-y-3 text-sm">
+                <div className="flex items-center">
+                  <div className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
+                    <span className="text-blue-600 font-bold text-xs">1</span>
+                  </div>
+                  <span className="text-gray-700">Your transactions will automatically categorize as you use the app</span>
+                </div>
+                <div className="flex items-center">
+                  <div className="w-6 h-6 bg-purple-100 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
+                    <span className="text-purple-600 font-bold text-xs">2</span>
+                  </div>
+                  <span className="text-gray-700">Connected accounts will sync new transactions automatically</span>
+                </div>
+                <div className="flex items-center">
+                  <div className="w-6 h-6 bg-green-100 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
+                    <span className="text-green-600 font-bold text-xs">3</span>
+                  </div>
+                  <span className="text-gray-700">You'll get insights and alerts to help you reach your financial goals</span>
+                </div>
               </div>
             </div>
           </div>
@@ -441,7 +472,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
               disabled={!canProceed && !currentStepData.optional}
               className="flex items-center"
             >
-              {currentStep === steps.length - 1 ? 'Get Started' : 'Next'}
+              {currentStep === steps.length - 1 ? 'Complete Setup' : 'Next'}
               <ArrowRight className="w-4 h-4 ml-2" />
             </Button>
           </div>
