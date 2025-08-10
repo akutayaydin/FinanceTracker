@@ -1,0 +1,359 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { PlusCircle, RefreshCw, Building, CreditCard, Banknote, TrendingUp, AlertCircle } from "lucide-react";
+import type { Account, Institution } from "@shared/schema";
+
+export function AccountsPage() {
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [newAccount, setNewAccount] = useState({
+    name: "",
+    type: "",
+    subtype: "",
+    institutionId: "",
+    currentBalance: "",
+    mask: "",
+  });
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: accounts = [], isLoading: accountsLoading } = useQuery<Account[]>({
+    queryKey: ["/api/accounts"],
+  });
+
+  const { data: institutions = [] } = useQuery<Institution[]>({
+    queryKey: ["/api/institutions"],
+  });
+
+  const addAccountMutation = useMutation({
+    mutationFn: async (account: any) => {
+      return apiRequest("/api/accounts", "POST", account);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+      setIsAddDialogOpen(false);
+      setNewAccount({
+        name: "",
+        type: "",
+        subtype: "",
+        institutionId: "",
+        currentBalance: "",
+        mask: "",
+      });
+      toast({
+        title: "Account Added",
+        description: "Your account has been successfully added",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to add account",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const syncAccountMutation = useMutation({
+    mutationFn: async (accountId: string) => {
+      return apiRequest(`/api/accounts/${accountId}/sync`, "POST");
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+      toast({
+        title: data.success ? "Sync Successful" : "Sync Failed",
+        description: data.message,
+        variant: data.success ? "default" : "destructive",
+      });
+    },
+  });
+
+  const getAccountTypeIcon = (type: string) => {
+    switch (type.toLowerCase()) {
+      case "checking":
+      case "savings":
+        return <Banknote className="h-5 w-5" />;
+      case "credit":
+        return <CreditCard className="h-5 w-5" />;
+      case "investment":
+        return <TrendingUp className="h-5 w-5" />;
+      default:
+        return <Building className="h-5 w-5" />;
+    }
+  };
+
+  const getAccountTypeColor = (type: string) => {
+    switch (type.toLowerCase()) {
+      case "checking":
+        return "bg-blue-500";
+      case "savings":
+        return "bg-green-500";
+      case "credit":
+        return "bg-red-500";
+      case "investment":
+        return "bg-purple-500";
+      case "loan":
+        return "bg-orange-500";
+      default:
+        return "bg-gray-500";
+    }
+  };
+
+  const formatBalance = (balance: string | null) => {
+    if (!balance) return "N/A";
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+    }).format(parseFloat(balance));
+  };
+
+  const handleAddAccount = () => {
+    if (!newAccount.name || !newAccount.type) {
+      toast({
+        title: "Error",
+        description: "Please fill in required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    addAccountMutation.mutate({
+      ...newAccount,
+      currentBalance: newAccount.currentBalance ? parseFloat(newAccount.currentBalance) : null,
+    });
+  };
+
+  return (
+    <div className="p-4 space-y-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-slate-900">Linked Accounts</h1>
+          <p className="text-slate-600">Manage your bank accounts, credit cards, and investments</p>
+        </div>
+        
+        <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+          <DialogTrigger asChild>
+            <Button className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700">
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Link Account
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Add New Account</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="name">Account Name *</Label>
+                <Input
+                  id="name"
+                  placeholder="e.g., My Checking Account"
+                  value={newAccount.name}
+                  onChange={(e) => setNewAccount({ ...newAccount, name: e.target.value })}
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="type">Account Type *</Label>
+                <Select value={newAccount.type} onValueChange={(value) => setNewAccount({ ...newAccount, type: value })}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select account type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="checking">Checking</SelectItem>
+                    <SelectItem value="savings">Savings</SelectItem>
+                    <SelectItem value="credit">Credit Card</SelectItem>
+                    <SelectItem value="loan">Loan</SelectItem>
+                    <SelectItem value="investment">Investment</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="institution">Institution</Label>
+                <Select value={newAccount.institutionId} onValueChange={(value) => setNewAccount({ ...newAccount, institutionId: value })}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select institution" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {institutions.map((institution) => (
+                      <SelectItem key={institution.id} value={institution.id}>
+                        {institution.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="balance">Current Balance</Label>
+                <Input
+                  id="balance"
+                  type="number"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={newAccount.currentBalance}
+                  onChange={(e) => setNewAccount({ ...newAccount, currentBalance: e.target.value })}
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="mask">Last 4 Digits</Label>
+                <Input
+                  id="mask"
+                  placeholder="****1234"
+                  maxLength={4}
+                  value={newAccount.mask}
+                  onChange={(e) => setNewAccount({ ...newAccount, mask: e.target.value })}
+                />
+              </div>
+
+              <Button
+                onClick={handleAddAccount}
+                disabled={addAccountMutation.isPending}
+                className="w-full"
+              >
+                {addAccountMutation.isPending ? "Adding..." : "Add Account"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {/* Account Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-slate-600">Total Accounts</p>
+                <p className="text-2xl font-bold">{accounts.length}</p>
+              </div>
+              <Building className="h-8 w-8 text-blue-500" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-slate-600">Total Balance</p>
+                <p className="text-2xl font-bold">
+                  {formatBalance(
+                    accounts
+                      .reduce((sum, account) => sum + (parseFloat(account.currentBalance || "0")), 0)
+                      .toString()
+                  )}
+                </p>
+              </div>
+              <Banknote className="h-8 w-8 text-green-500" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-slate-600">Credit Accounts</p>
+                <p className="text-2xl font-bold">
+                  {accounts.filter(account => account.type === 'credit').length}
+                </p>
+              </div>
+              <CreditCard className="h-8 w-8 text-red-500" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-slate-600">Active Syncs</p>
+                <p className="text-2xl font-bold">
+                  {accounts.filter(account => account.connectionSource !== 'manual').length}
+                </p>
+              </div>
+              <RefreshCw className="h-8 w-8 text-purple-500" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Accounts List */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Your Accounts</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {accountsLoading ? (
+            <div className="text-center py-8">
+              <RefreshCw className="h-8 w-8 animate-spin mx-auto mb-4 text-slate-400" />
+              <p className="text-slate-600">Loading accounts...</p>
+            </div>
+          ) : accounts.length === 0 ? (
+            <div className="text-center py-12">
+              <AlertCircle className="h-12 w-12 mx-auto mb-4 text-slate-400" />
+              <h3 className="text-lg font-medium text-slate-900 mb-2">No accounts linked</h3>
+              <p className="text-slate-600 mb-6">
+                Connect your bank accounts to start tracking your finances automatically
+              </p>
+              <Button onClick={() => setIsAddDialogOpen(true)}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Link Your First Account
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {accounts.map((account) => (
+                <div key={account.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-slate-50">
+                  <div className="flex items-center space-x-4">
+                    <div className={`p-2 rounded-full ${getAccountTypeColor(account.type)} text-white`}>
+                      {getAccountTypeIcon(account.type)}
+                    </div>
+                    <div>
+                      <h3 className="font-medium text-slate-900">{account.name}</h3>
+                      <div className="flex items-center space-x-2 text-sm text-slate-600">
+                        <Badge variant="outline">{account.type}</Badge>
+                        {account.mask && <span>••••{account.mask}</span>}
+                        <Badge variant={account.connectionSource === 'manual' ? 'secondary' : 'default'}>
+                          {account.connectionSource}
+                        </Badge>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="text-right space-y-2">
+                    <p className="text-lg font-semibold text-slate-900">
+                      {formatBalance(account.currentBalance)}
+                    </p>
+                    <div className="flex space-x-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => syncAccountMutation.mutate(account.id)}
+                        disabled={syncAccountMutation.isPending}
+                      >
+                        <RefreshCw className={`h-3 w-3 mr-1 ${syncAccountMutation.isPending ? 'animate-spin' : ''}`} />
+                        Sync
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

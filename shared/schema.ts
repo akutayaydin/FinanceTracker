@@ -1,7 +1,39 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, decimal, integer, index, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, decimal, integer, index, jsonb, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+
+// Financial institutions (banks, credit unions, etc.)
+export const institutions = pgTable("institutions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  logo: text("logo"),
+  primaryColor: varchar("primary_color", { length: 7 }),
+  url: text("url"),
+  plaidInstitutionId: text("plaid_institution_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Bank accounts and financial accounts
+export const accounts = pgTable("accounts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  institutionId: varchar("institution_id"),
+  externalAccountId: text("external_account_id"), // Plaid/Teller account ID
+  name: text("name").notNull(),
+  officialName: text("official_name"),
+  type: varchar("type", { length: 50 }).notNull(), // checking, savings, credit, loan, investment
+  subtype: varchar("subtype", { length: 50 }),
+  mask: varchar("mask", { length: 10 }), // Last 4 digits
+  currentBalance: decimal("current_balance", { precision: 12, scale: 2 }),
+  availableBalance: decimal("available_balance", { precision: 12, scale: 2 }),
+  creditLimit: decimal("credit_limit", { precision: 12, scale: 2 }),
+  isActive: boolean("is_active").default(true),
+  connectionSource: varchar("connection_source", { length: 20 }).default("manual"), // manual, plaid, teller
+  lastSyncAt: timestamp("last_sync_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
 
 export const transactions = pgTable("transactions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -15,6 +47,9 @@ export const transactions = pgTable("transactions", {
   merchant: text("merchant"),
   accountId: varchar("account_id"), // which account this transaction belongs to
   userId: varchar("user_id"),
+  externalTransactionId: text("external_transaction_id"), // Plaid/Teller transaction ID
+  isPending: boolean("is_pending").default(false),
+  source: varchar("source", { length: 20 }).default("manual"), // manual, plaid, teller, csv
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -74,6 +109,17 @@ export const sessions = pgTable(
 // Ledger types for proper financial classification
 export type LedgerType = "INCOME" | "EXPENSE" | "TRANSFER" | "DEBT_PRINCIPAL" | "DEBT_INTEREST" | "ADJUSTMENT";
 
+export const insertInstitutionSchema = createInsertSchema(institutions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAccountSchema = createInsertSchema(accounts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertTransactionSchema = z.object({
   date: z.string().transform((str) => new Date(str)),
   description: z.string(),
@@ -85,6 +131,9 @@ export const insertTransactionSchema = z.object({
   merchant: z.string().optional(),
   accountId: z.string().optional(),
   userId: z.string().nullable().optional(),
+  externalTransactionId: z.string().optional(),
+  isPending: z.boolean().optional(),
+  source: z.enum(["manual", "plaid", "teller", "csv"]).optional(),
 });
 
 export const insertBudgetSchema = createInsertSchema(budgets).omit({
@@ -111,6 +160,10 @@ export const upsertUserSchema = createInsertSchema(users).omit({
   updatedAt: true,
 });
 
+export type InsertInstitution = z.infer<typeof insertInstitutionSchema>;
+export type Institution = typeof institutions.$inferSelect;
+export type InsertAccount = z.infer<typeof insertAccountSchema>;
+export type Account = typeof accounts.$inferSelect;
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
 export type Transaction = typeof transactions.$inferSelect;
 export type InsertCategory = z.infer<typeof insertCategorySchema>;

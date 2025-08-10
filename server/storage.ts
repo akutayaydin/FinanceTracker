@@ -1,10 +1,11 @@
 import { db } from "./db";
-import { transactions, budgets, goals, users, categories } from "@shared/schema";
+import { transactions, budgets, goals, users, categories, institutions, accounts } from "@shared/schema";
 import { eq, and, gte, lte, like, or } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import type { 
   User, InsertUser, UpsertUser, Transaction, InsertTransaction, Category, InsertCategory, 
-  Budget, InsertBudget, Goal, InsertGoal, TransactionFilters 
+  Budget, InsertBudget, Goal, InsertGoal, TransactionFilters, Institution, InsertInstitution,
+  Account, InsertAccount
 } from "@shared/schema";
 import { defaultCategories } from "../client/src/lib/transaction-classifier";
 
@@ -40,6 +41,20 @@ export interface IStorage {
   createGoal(goal: InsertGoal): Promise<Goal>;
   updateGoal(id: string, goal: Partial<InsertGoal>): Promise<Goal | undefined>;
   deleteGoal(id: string): Promise<boolean>;
+
+  // Institution methods
+  getInstitutions(): Promise<Institution[]>;
+  getInstitution(id: string): Promise<Institution | undefined>;
+  createInstitution(institution: InsertInstitution): Promise<Institution>;
+  updateInstitution(id: string, institution: Partial<InsertInstitution>): Promise<Institution | undefined>;
+
+  // Account methods
+  getAccounts(userId?: string): Promise<Account[]>;
+  getAccount(id: string): Promise<Account | undefined>;
+  createAccount(account: InsertAccount): Promise<Account>;
+  updateAccount(id: string, account: Partial<InsertAccount>): Promise<Account | undefined>;
+  deleteAccount(id: string): Promise<boolean>;
+  syncAccount(accountId: string): Promise<{ success: boolean; message: string }>;
 
   // Analytics methods
   getFinancialSummary(userId?: string, startDate?: Date, endDate?: Date): Promise<{
@@ -273,12 +288,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getBudgets(userId?: string): Promise<Budget[]> {
-    let query = db.select().from(budgets);
     if (userId) {
-      query = query.where(eq(budgets.userId, userId));
+      return await db.select().from(budgets).where(eq(budgets.userId, userId));
     }
-    const results = await query;
-    return results;
+    return await db.select().from(budgets);
   }
 
   async getBudget(id: string): Promise<Budget | undefined> {
@@ -306,12 +319,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getGoals(userId?: string): Promise<Goal[]> {
-    let query = db.select().from(goals);
     if (userId) {
-      query = query.where(eq(goals.userId, userId));
+      return await db.select().from(goals).where(eq(goals.userId, userId));
     }
-    const results = await query;
-    return results;
+    return await db.select().from(goals);
   }
 
   async getGoal(id: string): Promise<Goal | undefined> {
@@ -336,6 +347,79 @@ export class DatabaseStorage implements IStorage {
   async deleteGoal(id: string): Promise<boolean> {
     const result = await db.delete(goals).where(eq(goals.id, id));
     return (result.rowCount || 0) > 0;
+  }
+
+  // Institution methods
+  async getInstitutions(): Promise<Institution[]> {
+    return await db.select().from(institutions);
+  }
+
+  async getInstitution(id: string): Promise<Institution | undefined> {
+    const [institution] = await db.select().from(institutions).where(eq(institutions.id, id));
+    return institution || undefined;
+  }
+
+  async createInstitution(institution: InsertInstitution): Promise<Institution> {
+    const [newInstitution] = await db.insert(institutions).values(institution).returning();
+    return newInstitution;
+  }
+
+  async updateInstitution(id: string, institution: Partial<InsertInstitution>): Promise<Institution | undefined> {
+    const [updated] = await db
+      .update(institutions)
+      .set(institution)
+      .where(eq(institutions.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  // Account methods
+  async getAccounts(userId?: string): Promise<Account[]> {
+    if (userId) {
+      return await db.select().from(accounts).where(eq(accounts.userId, userId));
+    }
+    return await db.select().from(accounts);
+  }
+
+  async getAccount(id: string): Promise<Account | undefined> {
+    const [account] = await db.select().from(accounts).where(eq(accounts.id, id));
+    return account || undefined;
+  }
+
+  async createAccount(account: InsertAccount): Promise<Account> {
+    const [newAccount] = await db.insert(accounts).values(account).returning();
+    return newAccount;
+  }
+
+  async updateAccount(id: string, account: Partial<InsertAccount>): Promise<Account | undefined> {
+    const [updated] = await db
+      .update(accounts)
+      .set({
+        ...account,
+        updatedAt: new Date(),
+      })
+      .where(eq(accounts.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteAccount(id: string): Promise<boolean> {
+    const result = await db.delete(accounts).where(eq(accounts.id, id));
+    return (result.rowCount || 0) > 0;
+  }
+
+  async syncAccount(accountId: string): Promise<{ success: boolean; message: string }> {
+    // TODO: Implement actual API sync with Plaid/Teller
+    // For now, just update the lastSyncAt timestamp
+    const updated = await this.updateAccount(accountId, {
+      lastSyncAt: new Date(),
+    });
+    
+    if (updated) {
+      return { success: true, message: "Account sync completed successfully" };
+    } else {
+      return { success: false, message: "Account not found or sync failed" };
+    }
   }
 }
 

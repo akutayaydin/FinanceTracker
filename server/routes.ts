@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertTransactionSchema, insertBudgetSchema, insertGoalSchema, transactionFiltersSchema } from "@shared/schema";
+import { insertTransactionSchema, insertBudgetSchema, insertGoalSchema, transactionFiltersSchema, insertInstitutionSchema, insertAccountSchema } from "@shared/schema";
 import { z, ZodError } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -275,6 +275,110 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ message: "Failed to delete goal" });
+    }
+  });
+
+  // Institution routes
+  app.get("/api/institutions", async (req, res) => {
+    try {
+      const institutions = await storage.getInstitutions();
+      res.json(institutions);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get institutions" });
+    }
+  });
+
+  app.post("/api/institutions", isAuthenticated, async (req, res) => {
+    try {
+      const institution = insertInstitutionSchema.parse(req.body);
+      const created = await storage.createInstitution(institution);
+      res.status(201).json(created);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        res.status(400).json({ 
+          message: "Invalid institution data", 
+          errors: error.errors 
+        });
+      } else {
+        res.status(400).json({ message: "Invalid institution data" });
+      }
+    }
+  });
+
+  // Account routes (protected)
+  app.get("/api/accounts", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any)?.claims?.sub || (req.session as any)?.userId;
+      const accounts = await storage.getAccounts(userId);
+      res.json(accounts);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get accounts" });
+    }
+  });
+
+  app.post("/api/accounts", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any)?.claims?.sub || (req.session as any)?.userId;
+      const account = insertAccountSchema.parse({
+        ...req.body,
+        userId
+      });
+      const created = await storage.createAccount(account);
+      res.status(201).json(created);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        res.status(400).json({ 
+          message: "Invalid account data", 
+          errors: error.errors 
+        });
+      } else {
+        res.status(400).json({ message: "Invalid account data" });
+      }
+    }
+  });
+
+  app.patch("/api/accounts/:id", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = insertAccountSchema.partial().parse(req.body);
+      const updated = await storage.updateAccount(id, updates);
+      
+      if (!updated) {
+        return res.status(404).json({ message: "Account not found" });
+      }
+      
+      res.json(updated);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid account data" });
+    }
+  });
+
+  app.delete("/api/accounts/:id", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteAccount(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ message: "Account not found" });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete account" });
+    }
+  });
+
+  // Account sync route
+  app.post("/api/accounts/:id/sync", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const result = await storage.syncAccount(id);
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ 
+        success: false, 
+        message: "Failed to sync account" 
+      });
     }
   });
 

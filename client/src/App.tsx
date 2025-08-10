@@ -14,6 +14,7 @@ import Budgets from "@/pages/budgets";
 import Goals from "@/pages/goals";
 import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
+import { AccountsPage } from "@/pages/accounts";
 import Sidebar from "@/components/sidebar";
 
 function Router() {
@@ -48,6 +49,7 @@ function Router() {
             <Route path="/" component={Dashboard} />
             <Route path="/upload" component={Upload} />
             <Route path="/dashboard" component={Dashboard} />
+            <Route path="/accounts" component={AccountsPage} />
             <Route path="/transactions" component={Transactions} />
             <Route path="/budgets" component={Budgets} />
             <Route path="/goals" component={Goals} />

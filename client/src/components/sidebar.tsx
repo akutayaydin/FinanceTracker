@@ -13,12 +13,14 @@ import {
   TrendingUp,
   LogOut,
   Menu,
-  X
+  X,
+  Building
 } from "lucide-react";
 
 const navigation = [
   { name: "Upload Data", href: "/upload", icon: Upload },
   { name: "Dashboard", href: "/dashboard", icon: BarChart3 },
+  { name: "Linked Accounts", href: "/accounts", icon: Building },
   { name: "Transactions", href: "/transactions", icon: List },
   { name: "Budget Tracker", href: "/budgets", icon: PieChart },
   { name: "Goals", href: "/goals", icon: Target },
