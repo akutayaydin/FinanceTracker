@@ -42,18 +42,21 @@ export default function TransactionsPage() {
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
-        <TabsList className="grid w-full grid-cols-3 h-auto p-1">
-          <TabsTrigger value="all" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
-            <List className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span className="hidden sm:inline">All</span> Transactions
+        <TabsList className="grid w-full grid-cols-3 mobile-tabs">
+          <TabsTrigger value="all" className="flex items-center justify-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <List className="h-4 w-4" />
+            <span className="hidden sm:inline">All</span>
+            <span className="sm:hidden">Transactions</span>
           </TabsTrigger>
-          <TabsTrigger value="search" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
-            <Search className="h-3 w-3 sm:h-4 sm:w-4" />
-            Search <span className="hidden sm:inline">& Filter</span>
+          <TabsTrigger value="search" className="flex items-center justify-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <Search className="h-4 w-4" />
+            <span className="hidden sm:inline">Search & Filter</span>
+            <span className="sm:hidden">Search</span>
           </TabsTrigger>
-          <TabsTrigger value="export" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
-            <Download className="h-3 w-3 sm:h-4 sm:w-4" />
-            Export <span className="hidden sm:inline">Data</span>
+          <TabsTrigger value="export" className="flex items-center justify-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <Download className="h-4 w-4" />
+            <span className="hidden sm:inline">Export Data</span>
+            <span className="sm:hidden">Export</span>
           </TabsTrigger>
         </TabsList>
 

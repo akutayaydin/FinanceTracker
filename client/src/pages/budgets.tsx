@@ -285,18 +285,19 @@ export default function BudgetsPage() {
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
-        <TabsList className="grid w-full grid-cols-3 h-auto p-1">
-          <TabsTrigger value="overview" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
-            <BarChart3 className="h-3 w-3 sm:h-4 sm:w-4" />
+        <TabsList className="grid w-full grid-cols-3 mobile-tabs">
+          <TabsTrigger value="overview" className="flex items-center justify-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <BarChart3 className="h-4 w-4" />
             Overview
           </TabsTrigger>
-          <TabsTrigger value="charts" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
-            <PieChart className="h-3 w-3 sm:h-4 sm:w-4" />
+          <TabsTrigger value="charts" className="flex items-center justify-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <PieChart className="h-4 w-4" />
             Charts
           </TabsTrigger>
-          <TabsTrigger value="manage" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
-            <Plus className="h-3 w-3 sm:h-4 sm:w-4" />
-            Add Budget
+          <TabsTrigger value="manage" className="flex items-center justify-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <Plus className="h-4 w-4" />
+            <span className="hidden sm:inline">Add</span>
+            <span className="sm:hidden">Budget</span>
           </TabsTrigger>
         </TabsList>
 

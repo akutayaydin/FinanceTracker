@@ -127,3 +127,27 @@
     border-color: var(--financial-primary);
   }
 }
+
+/* Mobile-optimized tab styling for better responsiveness */
+@layer components {
+  .mobile-tabs [data-state="active"] {
+    background-color: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+  }
+  
+  .mobile-tabs button {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    transition: all 0.2s ease-in-out;
+  }
+  
+  @media (max-width: 640px) {
+    .mobile-tabs button {
+      font-size: 0.875rem;
+      padding: 0.5rem 0.25rem;
+    }
+  }
+}

@@ -45,18 +45,21 @@ export default function UploadPage() {
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
-        <TabsList className="grid w-full grid-cols-3 h-auto p-1">
-          <TabsTrigger value="upload" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
-            <Upload className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span className="hidden sm:inline">Upload</span> Files
+        <TabsList className="grid w-full grid-cols-3 mobile-tabs">
+          <TabsTrigger value="upload" className="flex items-center justify-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <Upload className="h-4 w-4" />
+            <span className="hidden sm:inline">Upload</span>
+            <span className="sm:hidden">Files</span>
           </TabsTrigger>
-          <TabsTrigger value="preview" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
-            <FileText className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span className="hidden sm:inline">Data</span> Preview
+          <TabsTrigger value="preview" className="flex items-center justify-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <FileText className="h-4 w-4" />
+            <span className="hidden sm:inline">Data</span>
+            <span className="sm:hidden">Preview</span>
           </TabsTrigger>
-          <TabsTrigger value="analytics" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
-            <BarChart3 className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span className="hidden sm:inline">Quick</span> Analytics
+          <TabsTrigger value="analytics" className="flex items-center justify-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <BarChart3 className="h-4 w-4" />
+            <span className="hidden sm:inline">Quick</span>
+            <span className="sm:hidden">Analytics</span>
           </TabsTrigger>
         </TabsList>
 

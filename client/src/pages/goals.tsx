@@ -109,7 +109,7 @@ export default function GoalsPage() {
   }
 
   return (
-    <div className="container mx-auto p-6">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 pt-16 md:pt-6">
       <div className="mb-8">
         <h1 className="text-3xl font-bold tracking-tight">Savings Goals</h1>
         <p className="text-muted-foreground">
