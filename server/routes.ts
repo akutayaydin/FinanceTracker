@@ -16,14 +16,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Unauthorized" });
       }
 
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
+      // First try to get user from session
+      if (req.user.id) {
+        const user = await storage.getUser(req.user.id);
+        if (user) {
+          return res.json(user);
+        }
+      }
+
+      // Fallback to claims if session user doesn't exist
+      if (req.user.claims?.sub) {
+        const userId = req.user.claims.sub;
+        const user = await storage.getUser(userId);
+        if (user) {
+          return res.json(user);
+        }
       }
       
-      res.json(user);
+      return res.status(404).json({ message: "User not found" });
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });

@@ -35,7 +35,7 @@ export function getSession() {
     secret: process.env.SESSION_SECRET!,
     store: sessionStore,
     resave: false,
-    saveUninitialized: false,
+    saveUninitialized: true, // Allow saving uninitialized sessions
     cookie: {
       httpOnly: true,
       secure: false, // Set to false for development
@@ -86,10 +86,22 @@ export async function setupAuth(app: Express) {
     tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
     verified: passport.AuthenticateCallback
   ) => {
-    const user = {};
-    updateUserSession(user, tokens);
-    await upsertUser(tokens.claims());
-    verified(null, user);
+    try {
+      const claims = tokens.claims();
+      const dbUser = await upsertUser(claims);
+      
+      const user = {
+        id: dbUser.id,
+        email: dbUser.email,
+        username: dbUser.username,
+        claims: claims
+      };
+      updateUserSession(user, tokens);
+      verified(null, user);
+    } catch (error) {
+      console.error("Error in auth verification:", error);
+      verified(error, null);
+    }
   };
 
   for (const domain of process.env
