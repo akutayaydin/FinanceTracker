@@ -69,6 +69,17 @@ export default function OverviewDashboard() {
   // Calculate key metrics
   const { totalIncome, totalExpenses, netIncome } = calculateProfitLoss(transactions as any[], defaultCategories);
   
+  // Debug logging to see what we're working with
+  if ((transactions as any[]).length > 0) {
+    console.log("Overview Dashboard Data:", {
+      transactionsCount: (transactions as any[]).length,
+      sampleTransaction: (transactions as any[])[0],
+      budgetsCount: (budgets as any[]).length,
+      accountsCount: (accounts as any[]).length,
+      calculatedMetrics: { totalIncome, totalExpenses, netIncome }
+    });
+  }
+  
   // Time series data for trends
   const timeSeriesData = useMemo(() => {
     const now = new Date();
@@ -83,8 +94,21 @@ export default function OverviewDashboard() {
       const monthEnd = endOfMonth(month);
       
       const monthTransactions = (transactions as any[]).filter(t => {
-        const transactionDate = parseISO(t.date);
-        return transactionDate >= monthStart && transactionDate <= monthEnd;
+        try {
+          // Handle different date formats - try ISO format first, then MM/dd/yyyy
+          let transactionDate;
+          if (t.date.includes('-')) {
+            transactionDate = parseISO(t.date);
+          } else {
+            // Handle MM/dd/yyyy format
+            const [month, day, year] = t.date.split('/');
+            transactionDate = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+          }
+          return transactionDate >= monthStart && transactionDate <= monthEnd;
+        } catch (error) {
+          console.warn("Date parsing error for transaction:", t.date);
+          return false;
+        }
       });
 
       const monthMetrics = calculateProfitLoss(monthTransactions, defaultCategories);
@@ -104,20 +128,31 @@ export default function OverviewDashboard() {
   // Category breakdown for pie chart
   const categoryData = useMemo(() => {
     const categoryTotals = (transactions as any[]).reduce((acc: any, transaction: any) => {
-      if (!transaction.category || parseFloat(transaction.amount) > 0) return acc;
+      if (!transaction.category) return acc;
       
-      const amount = Math.abs(parseFloat(transaction.amount));
+      // Only include expenses (negative amounts) for spending breakdown
+      const amount = Math.abs(parseFloat(transaction.amount || transaction.rawAmount || 0));
+      
+      // Check if it's an expense (negative amount)
+      const isExpense = parseFloat(transaction.amount || transaction.rawAmount || 0) < 0;
+      if (!isExpense) return acc;
+      
       acc[transaction.category] = (acc[transaction.category] || 0) + amount;
       return acc;
     }, {});
 
-    return Object.entries(categoryTotals)
+    const result = Object.entries(categoryTotals)
       .map(([category, amount]) => ({
         name: category,
         value: amount as number
       }))
       .sort((a, b) => b.value - a.value)
       .slice(0, 8);
+    
+    if (result.length > 0) {
+      console.log("Category data for pie chart:", result);
+    }
+    return result;
   }, [transactions]);
 
   // Budget vs actual comparison
@@ -126,8 +161,18 @@ export default function OverviewDashboard() {
     const nextMonth = endOfMonth(new Date());
     
     const currentMonthTransactions = (transactions as any[]).filter(t => {
-      const transactionDate = parseISO(t.date);
-      return transactionDate >= currentMonth && transactionDate <= nextMonth;
+      try {
+        let transactionDate;
+        if (t.date.includes('-')) {
+          transactionDate = parseISO(t.date);
+        } else {
+          const [month, day, year] = t.date.split('/');
+          transactionDate = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+        }
+        return transactionDate >= currentMonth && transactionDate <= nextMonth;
+      } catch (error) {
+        return false;
+      }
     });
 
     return (budgets as any[]).map(budget => {
@@ -151,7 +196,31 @@ export default function OverviewDashboard() {
   // Recent activity insights
   const recentInsights = useMemo(() => {
     const recentTransactions = (transactions as any[])
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .sort((a, b) => {
+        try {
+          let dateA, dateB;
+          
+          // Handle date format for a
+          if (a.date.includes('-')) {
+            dateA = parseISO(a.date);
+          } else {
+            const [monthA, dayA, yearA] = a.date.split('/');
+            dateA = new Date(parseInt(yearA), parseInt(monthA) - 1, parseInt(dayA));
+          }
+          
+          // Handle date format for b
+          if (b.date.includes('-')) {
+            dateB = parseISO(b.date);
+          } else {
+            const [monthB, dayB, yearB] = b.date.split('/');
+            dateB = new Date(parseInt(yearB), parseInt(monthB) - 1, parseInt(dayB));
+          }
+          
+          return dateB.getTime() - dateA.getTime();
+        } catch (error) {
+          return 0;
+        }
+      })
       .slice(0, 50);
     
     const insights = [];
@@ -198,12 +267,33 @@ export default function OverviewDashboard() {
     const now = new Date();
     const lastMonth = subMonths(now, 1);
     
-    const thisMonthTransactions = (transactions as any[]).filter(t => 
-      parseISO(t.date) >= startOfMonth(now)
-    );
+    const thisMonthTransactions = (transactions as any[]).filter(t => {
+      try {
+        let transactionDate;
+        if (t.date.includes('-')) {
+          transactionDate = parseISO(t.date);
+        } else {
+          const [month, day, year] = t.date.split('/');
+          transactionDate = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+        }
+        return transactionDate >= startOfMonth(now);
+      } catch (error) {
+        return false;
+      }
+    });
     const lastMonthTransactions = (transactions as any[]).filter(t => {
-      const date = parseISO(t.date);
-      return date >= startOfMonth(lastMonth) && date < startOfMonth(now);
+      try {
+        let transactionDate;
+        if (t.date.includes('-')) {
+          transactionDate = parseISO(t.date);
+        } else {
+          const [month, day, year] = t.date.split('/');
+          transactionDate = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+        }
+        return transactionDate >= startOfMonth(lastMonth) && transactionDate < startOfMonth(now);
+      } catch (error) {
+        return false;
+      }
     });
 
     const thisMonthSpending = thisMonthTransactions
