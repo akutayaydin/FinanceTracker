@@ -152,7 +152,27 @@ export default function UploadPage() {
             </CardHeader>
             <CardContent>
               {hasData ? (
-                <TransactionsTable limit={20} showFilters={false} />
+                <div className="space-y-4">
+                  {/* Quick Test Display */}
+                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                    <h4 className="font-semibold text-yellow-800 mb-2">Quick Test - Latest Transactions:</h4>
+                    <div className="space-y-2 text-sm">
+                      {(transactions as any[]).slice(0, 3).map((tx: any, index: number) => (
+                        <div key={index} className="bg-white p-2 rounded border">
+                          <div className="flex justify-between">
+                            <span className="font-medium">{tx.description}</span>
+                            <span className="text-green-600">${tx.amount}</span>
+                          </div>
+                          <div className="text-gray-500 text-xs">
+                            {tx.date} | {tx.category} | {tx.type}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  
+                  <TransactionsTable limit={20} showFilters={false} />
+                </div>
               ) : (
                 <div className="text-center py-8 text-gray-500">
                   <FileText className="h-12 w-12 mx-auto mb-4 text-gray-300" />
