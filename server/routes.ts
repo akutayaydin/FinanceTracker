@@ -88,11 +88,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create multiple transactions (bulk upload) (protected route)
   app.post("/api/transactions/bulk", isAuthenticated, async (req, res) => {
     try {
-      const transactions = z.array(insertTransactionSchema).parse(req.body);
-      console.log(`Bulk upload: Processing ${transactions.length} transactions`);
+      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User ID not found" });
+      }
+      
+      const rawTransactions = z.array(z.any()).parse(req.body);
+      console.log(`Bulk upload: Processing ${rawTransactions.length} transactions for user ${userId}`);
+      
+      // Add userId to each transaction before validation
+      const transactionsWithUserId = rawTransactions.map(tx => ({
+        ...tx,
+        userId
+      }));
+      
+      // Now validate with userId included
+      const transactions = z.array(insertTransactionSchema).parse(transactionsWithUserId);
       
       const created = await storage.createTransactions(transactions);
-      console.log(`Bulk upload: Successfully created ${created.length} transactions`);
+      console.log(`Bulk upload: Successfully created ${created.length} transactions for user ${userId}`);
       res.status(201).json(created);
     } catch (error) {
       console.error("Bulk upload validation error:", error);
