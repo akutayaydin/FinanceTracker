@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Trash2, Edit, PieChart, BarChart3, TrendingUp, AlertTriangle } from "lucide-react";
+import { Plus, Trash2, Edit, PieChart, BarChart3, TrendingUp, AlertTriangle, Target, Tag, DollarSign, PiggyBank, TrendingDown, Check, X } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
 import type { Budget } from "@shared/schema";
@@ -265,10 +265,19 @@ export default function BudgetsPage() {
       <BudgetOverviewCards />
 
       <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="overview">Dashboard</TabsTrigger>
-          <TabsTrigger value="charts">Charts & Analytics</TabsTrigger>
-          <TabsTrigger value="manage">Create & Edit Budgets</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="overview" className="flex items-center gap-2">
+            <BarChart3 className="h-4 w-4" />
+            Overview
+          </TabsTrigger>
+          <TabsTrigger value="charts" className="flex items-center gap-2">
+            <PieChart className="h-4 w-4" />
+            Charts
+          </TabsTrigger>
+          <TabsTrigger value="manage" className="flex items-center gap-2">
+            <Plus className="h-4 w-4" />
+            Add Budget
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
@@ -365,68 +374,123 @@ export default function BudgetsPage() {
         </TabsContent>
 
         <TabsContent value="manage" className="space-y-6">
-          {/* Create new budget */}
-          <Card className="mb-8 border-blue-200 bg-blue-50/50">
-            <CardHeader>
+          {/* Main action card - very prominent */}
+          <div className="bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl p-8 text-white">
+            <div className="flex items-center gap-4 mb-4">
+              <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                <Plus className="h-6 w-6" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold">Create Your First Budget</h2>
+                <p className="text-blue-100">Take control of your spending by setting monthly limits</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Create new budget form */}
+          <Card className="border-2 border-blue-200">
+            <CardHeader className="bg-blue-50">
               <CardTitle className="flex items-center gap-2 text-blue-900">
-                <Plus className="h-5 w-5 text-blue-600" />
-                Add a New Budget Category
+                <PiggyBank className="h-5 w-5 text-blue-600" />
+                Set Up a Spending Category
               </CardTitle>
               <p className="text-sm text-blue-700">
-                Set spending limits for different categories like groceries, entertainment, or utilities
+                Examples: Groceries ($400/month), Entertainment ($200/month), Gas ($150/month)
               </p>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Category Name
+                    <label className="block text-sm font-bold text-gray-800 mb-2 flex items-center gap-2">
+                      <Tag className="h-4 w-4 text-blue-600" />
+                      What do you want to budget for?
                     </label>
                     <Input
-                      placeholder="e.g., Groceries, Entertainment, Gas"
+                      placeholder="Type category name: Groceries, Restaurants, Shopping..."
                       value={newBudget.name}
                       onChange={(e) => setNewBudget({ ...newBudget, name: e.target.value })}
+                      className="text-lg py-3"
                     />
+                    <p className="text-xs text-gray-500 mt-1">Popular: Groceries, Gas, Entertainment, Dining Out</p>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Monthly Spending Limit
+                    <label className="block text-sm font-bold text-gray-800 mb-2 flex items-center gap-2">
+                      <DollarSign className="h-4 w-4 text-green-600" />
+                      How much per month?
                     </label>
-                    <Input
-                      placeholder="Enter amount (e.g., 500)"
-                      type="number"
-                      value={newBudget.limit}
-                      onChange={(e) => setNewBudget({ ...newBudget, limit: e.target.value })}
-                    />
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-lg">$</span>
+                      <Input
+                        placeholder="400"
+                        type="number"
+                        value={newBudget.limit}
+                        onChange={(e) => setNewBudget({ ...newBudget, limit: e.target.value })}
+                        className="text-lg py-3 pl-8"
+                      />
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">Tip: Start with your usual monthly spending for this category</p>
                   </div>
                 </div>
                 <Button 
                   onClick={handleAddBudget}
                   disabled={createBudgetMutation.isPending}
-                  className="w-full md:w-auto"
+                  className="w-full md:w-auto bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white font-semibold py-2 px-6"
                 >
-                  {createBudgetMutation.isPending ? "Creating Budget..." : "Create Budget"}
+                  {createBudgetMutation.isPending ? (
+                    <>
+                      <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                      Creating...
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-4 w-4 mr-2" />
+                      Create My Budget
+                    </>
+                  )}
                 </Button>
               </div>
             </CardContent>
           </Card>
 
-          {/* Existing Budgets */}
+          {/* Existing Budgets or Getting Started Guide */}
           {(budgets as Budget[]).length === 0 ? (
-            <Card className="border-dashed border-2 border-gray-300">
-              <CardContent className="p-8 text-center">
-                <div className="flex flex-col items-center space-y-3">
-                  <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
-                    <Plus className="h-6 w-6 text-gray-400" />
+            <div className="space-y-6">
+              {/* Step-by-step guide */}
+              <Card className="border-dashed border-2 border-green-300 bg-green-50">
+                <CardContent className="p-8">
+                  <div className="text-center mb-6">
+                    <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                      <Target className="h-8 w-8 text-green-600" />
+                    </div>
+                    <h3 className="text-xl font-bold text-green-900 mb-2">Ready to Start Budgeting?</h3>
+                    <p className="text-green-700">Follow these simple steps to take control of your finances</p>
                   </div>
-                  <h3 className="text-lg font-medium text-gray-900">No budgets yet</h3>
-                  <p className="text-gray-500 max-w-sm">
-                    Start by creating your first budget above. Set spending limits for categories like groceries, entertainment, or bills to track your finances better.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+                  
+                  <div className="grid md:grid-cols-3 gap-6">
+                    <div className="text-center">
+                      <div className="w-10 h-10 bg-blue-500 text-white rounded-full flex items-center justify-center mx-auto mb-3 text-lg font-bold">1</div>
+                      <h4 className="font-semibold text-gray-900 mb-1">Choose a Category</h4>
+                      <p className="text-sm text-gray-600">Pick what you want to budget for (like "Groceries" or "Entertainment")</p>
+                    </div>
+                    <div className="text-center">
+                      <div className="w-10 h-10 bg-blue-500 text-white rounded-full flex items-center justify-center mx-auto mb-3 text-lg font-bold">2</div>
+                      <h4 className="font-semibold text-gray-900 mb-1">Set Your Limit</h4>
+                      <p className="text-sm text-gray-600">Enter how much you want to spend per month (like $400)</p>
+                    </div>
+                    <div className="text-center">
+                      <div className="w-10 h-10 bg-blue-500 text-white rounded-full flex items-center justify-center mx-auto mb-3 text-lg font-bold">3</div>
+                      <h4 className="font-semibold text-gray-900 mb-1">Track Progress</h4>
+                      <p className="text-sm text-gray-600">Watch your spending and stay within your budget</p>
+                    </div>
+                  </div>
+                  
+                  <div className="text-center mt-6">
+                    <p className="text-green-700 font-medium">👆 Fill out the form above to get started!</p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           ) : (
             <div>
               <div className="flex items-center justify-between mb-4">
