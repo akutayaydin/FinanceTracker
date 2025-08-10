@@ -43,6 +43,11 @@ export default function FileUploadZone() {
         title: "Upload Complete!",
         description: `${data?.length || 0} transactions uploaded successfully! Switch to the Preview tab to view your imported data.`,
       });
+      
+      // Force a hard refresh of the page data after a brief delay
+      setTimeout(() => {
+        window.location.reload();
+      }, 1500);
     },
     onError: () => {
       toast({

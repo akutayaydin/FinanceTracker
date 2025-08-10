@@ -13,8 +13,10 @@ import { useQuery } from "@tanstack/react-query";
 export default function UploadPage() {
   const [activeTab, setActiveTab] = useState("upload");
 
-  const { data: transactions = [], isLoading, error } = useQuery({
+  const { data: transactions = [], isLoading, error, refetch } = useQuery({
     queryKey: ["/api/transactions"],
+    staleTime: 0, // Always refetch for fresh data
+    gcTime: 0, // Don't cache old data
   });
 
   const hasData = (transactions as any[]).length > 0;
@@ -149,7 +151,15 @@ export default function UploadPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <TransactionsTable limit={20} showFilters={false} />
+              {hasData ? (
+                <TransactionsTable limit={20} showFilters={false} />
+              ) : (
+                <div className="text-center py-8 text-gray-500">
+                  <FileText className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                  <p className="text-lg font-medium">No transactions imported yet</p>
+                  <p className="text-sm">Upload CSV files from the Upload tab to see your data here</p>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

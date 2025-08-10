@@ -53,6 +53,8 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
       });
       return result;
     },
+    staleTime: 0, // Always refetch for fresh data
+    gcTime: 0, // Don't cache old data
   });
 
   const updateMutation = useMutation({
