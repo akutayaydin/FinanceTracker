@@ -33,7 +33,8 @@ import {
 
 export default function Landing() {
   const handleLogin = () => {
-    window.location.href = "/api/login";
+    // Use force logout login to ensure account selection
+    window.location.href = "/api/force-logout-login";
   };
 
   const coreFeatures = [

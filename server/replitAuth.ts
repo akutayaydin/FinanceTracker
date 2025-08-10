@@ -128,9 +128,9 @@ export async function setupAuth(app: Express) {
       if (err) {
         console.error('Logout error during login:', err);
       }
-      // Authenticate with forced account selection
+      // Authenticate with login prompt to force re-authentication
       passport.authenticate(`replitauth:${req.hostname}`, {
-        prompt: "select_account login consent",
+        prompt: "login consent",
         scope: ["openid", "email", "profile", "offline_access"],
       })(req, res, next);
     });
@@ -156,6 +156,23 @@ export async function setupAuth(app: Express) {
             post_logout_redirect_uri: `${req.protocol}://${req.hostname}`,
           }).href
         );
+      });
+    });
+  });
+
+  // Force logout before login to ensure account switching
+  app.get("/api/force-logout-login", (req, res) => {
+    req.logout(() => {
+      req.session.destroy((err) => {
+        if (err) {
+          console.error('Session destroy error during force logout:', err);
+        }
+        // Redirect to Replit's logout endpoint to clear provider session
+        const logoutUrl = client.buildEndSessionUrl(config, {
+          client_id: process.env.REPL_ID!,
+          post_logout_redirect_uri: `${req.protocol}://${req.hostname}/api/login`,
+        }).href;
+        res.redirect(logoutUrl);
       });
     });
   });
