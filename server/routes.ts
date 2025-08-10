@@ -5,6 +5,11 @@ import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertTransactionSchema, insertBudgetSchema, insertGoalSchema, transactionFiltersSchema, insertInstitutionSchema, insertAccountSchema } from "@shared/schema";
 import { z, ZodError } from "zod";
 
+// Helper function to get consistent user ID from request (always use OAuth claims.sub)
+function getUserId(req: any): string | null {
+  return req.user?.claims?.sub || null;
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication
   await setupAuth(app);
@@ -37,31 +42,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log("User session data:", {
         hasUser: !!req.user,
-        userId: req.user.id,
+        userId: getUserId(req),
         hasClaimsub: !!req.user.claims?.sub,
         userKeys: Object.keys(req.user || {})
       });
 
-      // First try to get user from session ID
-      if (req.user.id) {
-        const user = await storage.getUser(req.user.id);
-        if (user) {
-          console.log("Found user by session ID:", user.id);
-          return res.json({
-            id: user.id,
-            email: user.email,
-            name: user.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : undefined,
-            username: user.username,
-            avatar: user.profileImageUrl,
-            onboardingCompleted: user.onboardingCompleted,
-            onboardingSkipped: user.onboardingSkipped
-          });
-        }
-      }
-
-      // Fallback to claims if session user doesn't exist
-      if (req.user.claims?.sub) {
-        const userId = req.user.claims.sub;
+      // Get user ID consistently using OAuth claims.sub
+      const userId = getUserId(req);
+      if (userId) {
         const user = await storage.getUser(userId);
         if (user) {
           console.log("Found user by claims sub:", user.id);
@@ -72,7 +60,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             username: user.username,
             avatar: user.profileImageUrl,
             onboardingCompleted: user.onboardingCompleted,
-            onboardingSkipped: user.onboardingSkipped
+            onboardingSkipped: user.onboardingSkipped,
+            isAdmin: user.isAdmin
           });
         }
       }
@@ -88,30 +77,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Mark onboarding as completed
   app.post('/api/user/onboarding-complete', isAuthenticated, async (req: any, res) => {
     try {
-      // Use session user ID first, then fallback to claims
-      const sessionUserId = req.user?.id;
-      const claimsUserId = req.user?.claims?.sub;
-      
-      console.log("Onboarding complete - User ID debug:", {
-        sessionUserId,
-        claimsUserId,
-        userObject: req.user
-      });
 
-      // First try to find user by session ID
-      let userId = sessionUserId;
-      let user = null;
-      if (sessionUserId) {
-        user = await storage.getUser(sessionUserId);
-      }
-      
-      // If not found, try claims ID
-      if (!user && claimsUserId) {
-        userId = claimsUserId;
-        user = await storage.getUser(claimsUserId);
-      }
 
-      if (!user || !userId) {
+      const userId = getUserId(req);
+      if (!userId) {
         return res.status(401).json({ message: "User ID not found" });
       }
 
@@ -128,34 +97,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Mark onboarding as skipped (Limited Mode)
   app.post('/api/user/onboarding-skip', isAuthenticated, async (req: any, res) => {
     try {
-      // Use session user ID first, then fallback to claims
-      const sessionUserId = req.user?.id;
-      const claimsUserId = req.user?.claims?.sub;
-      
-      console.log("Onboarding skip - User ID debug:", {
-        sessionUserId,
-        claimsUserId,
-        userObject: req.user
-      });
-
-      // First try to find user by session ID
-      let userId = sessionUserId;
-      let user = null;
-      if (sessionUserId) {
-        user = await storage.getUser(sessionUserId);
-      }
-      
-      // If not found, try claims ID
-      if (!user && claimsUserId) {
-        userId = claimsUserId;
-        user = await storage.getUser(claimsUserId);
-      }
-
-      if (!user || !userId) {
+      const userId = getUserId(req);
+      if (!userId) {
         return res.status(401).json({ message: "User ID not found" });
       }
 
-      // Update user to mark onboarding as skipped
       await storage.updateUser(userId, { 
         onboardingSkipped: true 
       });
@@ -170,7 +116,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get all transactions with optional filters (protected route)
   app.get("/api/transactions", isAuthenticated, async (req, res) => {
     try {
-      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      const userId = getUserId(req);
       if (!userId) {
         return res.status(401).json({ message: "User ID not found" });
       }
@@ -216,7 +162,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create multiple transactions (bulk upload) (protected route)
   app.post("/api/transactions/bulk", isAuthenticated, async (req, res) => {
     try {
-      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      const userId = getUserId(req);
       if (!userId) {
         return res.status(401).json({ message: "User ID not found" });
       }
@@ -269,7 +215,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Bulk delete manual entries (protected route) - Must come before :id route
   app.delete("/api/transactions/bulk-delete-manual", isAuthenticated, async (req, res) => {
     try {
-      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      const userId = getUserId(req);
       console.log(`Bulk delete manual entries for user: ${userId}`);
       
       const deletedCount = await storage.deleteManualTransactions(userId);
@@ -304,7 +250,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get financial summary (protected route)
   app.get("/api/analytics/summary", isAuthenticated, async (req, res) => {
     try {
-      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      const userId = getUserId(req);
       if (!userId) {
         return res.status(401).json({ message: "User ID not found" });
       }
@@ -323,7 +269,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get category breakdown (protected route)
   app.get("/api/analytics/categories", isAuthenticated, async (req, res) => {
     try {
-      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      const userId = getUserId(req);
       if (!userId) {
         return res.status(401).json({ message: "User ID not found" });
       }
@@ -358,7 +304,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Re-categorize existing transactions endpoint
   app.post("/api/transactions/recategorize", isAuthenticated, async (req, res) => {
     try {
-      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      const userId = getUserId(req);
       if (!userId) {
         return res.status(401).json({ message: "User ID not found" });
       }
@@ -588,7 +534,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Account routes (protected)
   app.get("/api/accounts", isAuthenticated, async (req, res) => {
     try {
-      const userId = (req.user as any)?.claims?.sub || (req.session as any)?.userId;
+      const userId = getUserId(req);
       const accounts = await storage.getAccounts(userId);
       res.json(accounts);
     } catch (error) {
@@ -598,7 +544,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/accounts", isAuthenticated, async (req, res) => {
     try {
-      const userId = (req.user as any)?.claims?.sub || (req.session as any)?.userId;
+      const userId = getUserId(req);
       const account = insertAccountSchema.parse({
         ...req.body,
         userId
@@ -666,7 +612,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Sync all connected accounts
   app.post("/api/accounts/sync-all", isAuthenticated, async (req, res) => {
     try {
-      const userId = (req.user as any)?.claims?.sub || (req.session as any)?.userId;
+      const userId = getUserId(req);
       const accounts = await storage.getAccounts(userId);
       const plaidAccounts = accounts.filter(acc => acc.connectionSource === 'plaid' && acc.accessToken);
       
@@ -698,7 +644,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Plaid Link Token endpoint
   app.post("/api/plaid/link_token", isAuthenticated, async (req, res) => {
     try {
-      const userId = (req.user as any)?.claims?.sub || (req.session as any)?.userId;
+      const userId = getUserId(req);
       const { plaidClient, PLAID_PRODUCTS, PLAID_COUNTRY_CODES } = await import('./plaidClient');
       
       const response = await plaidClient.linkTokenCreate({
@@ -720,7 +666,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/plaid/exchange_public_token", isAuthenticated, async (req, res) => {
     try {
       const { public_token } = req.body;
-      const userId = (req.user as any)?.claims?.sub || (req.session as any)?.userId;
+      const userId = getUserId(req);
       const { plaidClient } = await import('./plaidClient');
       
       const response = await plaidClient.itemPublicTokenExchange({
@@ -772,7 +718,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Sync Digest API endpoints
   app.get("/api/sync/digest", isAuthenticated, async (req, res) => {
     try {
-      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      const userId = getUserId(req);
       if (!userId) {
         return res.status(401).json({ message: "User ID not found" });
       }
@@ -790,7 +736,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/sync/apy-opportunities", isAuthenticated, async (req, res) => {
     try {
-      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      const userId = getUserId(req);
       if (!userId) {
         return res.status(401).json({ message: "User ID not found" });
       }
@@ -808,7 +754,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/sync/bills-subscriptions", isAuthenticated, async (req, res) => {
     try {
-      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      const userId = getUserId(req);
       if (!userId) {
         return res.status(401).json({ message: "User ID not found" });
       }
@@ -826,7 +772,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/sync/retry/:institutionId", isAuthenticated, async (req, res) => {
     try {
-      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      const userId = getUserId(req);
       const institutionId = req.params.institutionId;
       
       if (!userId) {
@@ -852,7 +798,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/events/tile-click", isAuthenticated, async (req, res) => {
     try {
-      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      const userId = getUserId(req);
       const { tileType } = req.body;
       
       if (!userId || !tileType) {
@@ -872,7 +818,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin routes (protected by admin middleware)
   const isAdmin = async (req: any, res: any, next: any) => {
     try {
-      const userId = (req.user as any)?.claims?.sub || (req.session as any)?.userId;
+      const userId = getUserId(req);
       if (!userId) {
         return res.status(401).json({ message: "Unauthorized" });
       }
