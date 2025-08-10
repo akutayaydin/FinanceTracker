@@ -26,10 +26,9 @@ function Router() {
 
   // Force cache clear for fresh data
   useEffect(() => {
-    if (isAuthenticated && !onboardingLoading) {
-      queryClient.invalidateQueries();
-    }
-  }, [isAuthenticated, onboardingLoading]);
+    queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+    queryClient.resetQueries({ queryKey: ["/api/auth/user"] });
+  }, []);
 
   if (isLoading || onboardingLoading) {
     return (
@@ -82,6 +81,11 @@ function Router() {
             }));
             queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
             queryClient.resetQueries({ queryKey: ["/api/auth/user"] });
+            
+            // Force full app refresh as backup
+            setTimeout(() => {
+              window.location.reload();
+            }, 100);
           }}
         />
       )}
