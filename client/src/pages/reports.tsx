@@ -173,23 +173,23 @@ export default function ReportsPage() {
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 mobile-tabs">
-          <TabsTrigger value="overview">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
+          <TabsTrigger value="overview" className="flex items-center justify-center gap-2">
             <BarChart3 className="h-4 w-4" />
             <span className="sm:hidden">Insights</span>
             <span className="hidden sm:inline">Smart Insights</span>
           </TabsTrigger>
-          <TabsTrigger value="trends">
+          <TabsTrigger value="trends" className="flex items-center justify-center gap-2">
             <TrendingUp className="h-4 w-4" />
             <span className="sm:hidden">Trends</span>
             <span className="hidden sm:inline">Trend Analysis</span>
           </TabsTrigger>
-          <TabsTrigger value="charts">
+          <TabsTrigger value="charts" className="flex items-center justify-center gap-2">
             <PieChart className="h-4 w-4" />
             <span className="sm:hidden">Charts</span>
             <span className="hidden sm:inline">Visual Reports</span>
           </TabsTrigger>
-          <TabsTrigger value="export">
+          <TabsTrigger value="export" className="flex items-center justify-center gap-2">
             <Download className="h-4 w-4" />
             <span className="sm:hidden">Export</span>
             <span className="hidden sm:inline">Export Data</span>

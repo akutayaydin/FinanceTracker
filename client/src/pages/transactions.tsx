@@ -42,18 +42,18 @@ export default function TransactionsPage() {
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
-        <TabsList className="grid w-full grid-cols-3 mobile-tabs">
-          <TabsTrigger value="all">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="all" className="flex items-center justify-center gap-2">
             <List className="h-4 w-4" />
             <span className="sm:hidden">All</span>
             <span className="hidden sm:inline">All Transactions</span>
           </TabsTrigger>
-          <TabsTrigger value="search">
+          <TabsTrigger value="search" className="flex items-center justify-center gap-2">
             <Search className="h-4 w-4" />
             <span className="sm:hidden">Search</span>
             <span className="hidden sm:inline">Search & Filter</span>
           </TabsTrigger>
-          <TabsTrigger value="export">
+          <TabsTrigger value="export" className="flex items-center justify-center gap-2">
             <Download className="h-4 w-4" />
             <span className="sm:hidden">Export</span>
             <span className="hidden sm:inline">Export Data</span>

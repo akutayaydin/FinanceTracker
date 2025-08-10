@@ -128,70 +128,23 @@
   }
 }
 
-/* Mobile-optimized tab styling for better responsiveness */
+/* Simple tab styling with center alignment */
 @layer components {
-  .mobile-tabs {
-    padding: 4px;
-    background-color: hsl(var(--muted));
-    border-radius: 0.5rem;
-    height: auto;
-  }
-  
-  .mobile-tabs [data-state="active"] {
-    background-color: hsl(var(--primary)) !important;
-    color: hsl(var(--primary-foreground)) !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    border-radius: 0.375rem;
-  }
-  
   .mobile-tabs button {
-    min-height: 48px;
-    padding: 8px 6px;
-    font-size: 0.75rem;
-    font-weight: 500;
-    border-radius: 0.375rem;
-    transition: all 0.2s;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    line-height: 1.1;
-    position: relative;
-    margin: 0;
-    border: none;
-    background: transparent;
-  }
-  
-  .mobile-tabs button svg {
-    flex-shrink: 0;
-    margin-bottom: 1px;
-  }
-  
-  .mobile-tabs button span {
+    gap: 6px;
     text-align: center;
-    display: block;
+    padding: 8px 12px;
+    font-size: 0.875rem;
+    white-space: nowrap;
   }
   
-  @media (min-width: 640px) {
-    .mobile-tabs {
-      padding: 4px;
-      height: auto;
-    }
-    
+  @media (max-width: 640px) {
     .mobile-tabs button {
-      min-height: 44px;
-      padding: 8px 12px;
-      font-size: 0.875rem;
-      flex-direction: row;
-      gap: 8px;
-    }
-    
-    .mobile-tabs button svg {
-      margin-bottom: 0;
+      font-size: 0.75rem;
+      padding: 8px 4px;
     }
   }
 }

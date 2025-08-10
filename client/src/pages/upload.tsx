@@ -45,18 +45,18 @@ export default function UploadPage() {
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
-        <TabsList className="grid w-full grid-cols-3 mobile-tabs">
-          <TabsTrigger value="upload">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="upload" className="flex items-center justify-center gap-2">
             <Upload className="h-4 w-4" />
             <span className="sm:hidden">Upload</span>
             <span className="hidden sm:inline">Upload Files</span>
           </TabsTrigger>
-          <TabsTrigger value="preview">
+          <TabsTrigger value="preview" className="flex items-center justify-center gap-2">
             <FileText className="h-4 w-4" />
             <span className="sm:hidden">Data</span>
             <span className="hidden sm:inline">Data Preview</span>
           </TabsTrigger>
-          <TabsTrigger value="analytics">
+          <TabsTrigger value="analytics" className="flex items-center justify-center gap-2">
             <BarChart3 className="h-4 w-4" />
             <span className="sm:hidden">Analytics</span>
             <span className="hidden sm:inline">Quick Analytics</span>

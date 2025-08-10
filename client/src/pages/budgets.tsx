@@ -285,16 +285,16 @@ export default function BudgetsPage() {
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
-        <TabsList className="grid w-full grid-cols-3 mobile-tabs">
-          <TabsTrigger value="overview">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="overview" className="flex items-center justify-center gap-2">
             <BarChart3 className="h-4 w-4" />
             <span>Overview</span>
           </TabsTrigger>
-          <TabsTrigger value="charts">
+          <TabsTrigger value="charts" className="flex items-center justify-center gap-2">
             <PieChart className="h-4 w-4" />
             <span>Charts</span>
           </TabsTrigger>
-          <TabsTrigger value="manage">
+          <TabsTrigger value="manage" className="flex items-center justify-center gap-2">
             <Plus className="h-4 w-4" />
             <span className="sm:hidden">Add</span>
             <span className="hidden sm:inline">Add Budget</span>

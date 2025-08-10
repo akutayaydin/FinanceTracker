@@ -43,18 +43,18 @@ export default function Dashboard() {
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
-        <TabsList className="grid w-full grid-cols-3 mobile-tabs">
-          <TabsTrigger value="overview">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="overview" className="flex items-center justify-center gap-2">
             <BarChart3 className="h-4 w-4" />
             <span className="sm:hidden">Overview</span>
             <span className="hidden sm:inline">Financial Overview</span>
           </TabsTrigger>
-          <TabsTrigger value="analytics">
+          <TabsTrigger value="analytics" className="flex items-center justify-center gap-2">
             <PieChart className="h-4 w-4" />
             <span className="sm:hidden">Analytics</span>
             <span className="hidden sm:inline">Detailed Analytics</span>
           </TabsTrigger>
-          <TabsTrigger value="recent">
+          <TabsTrigger value="recent" className="flex items-center justify-center gap-2">
             <List className="h-4 w-4" />
             <span className="sm:hidden">Activity</span>
             <span className="hidden sm:inline">Recent Activity</span>
