@@ -231,20 +231,20 @@ export default function Sidebar() {
               <Zap className={cn("w-4 h-4", recategorizeMutation.isPending && "animate-pulse")} />
               <span>{recategorizeMutation.isPending ? 'Processing...' : 'Auto-Categorize'}</span>
             </button>
+            
+            {/* Logout button integrated into quick actions */}
+            <div className="pt-3 mt-4 border-t border-slate-200">
+              <button
+                onClick={handleLogout}
+                className="flex items-center space-x-2 px-3 py-2 text-xs text-slate-600 hover:bg-red-50 hover:text-red-600 rounded-lg transition-colors w-full text-left font-medium"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Sign Out</span>
+              </button>
+            </div>
           </div>
         </div>
       </nav>
-      
-      {/* Logout section at bottom */}
-      <div className="p-4 border-t border-slate-200">
-        <button
-          onClick={handleLogout}
-          className="flex items-center space-x-3 px-3 py-3 rounded-lg transition-colors text-slate-700 hover:bg-red-50 hover:text-red-600 w-full text-sm font-medium"
-        >
-          <LogOut className="w-5 h-5 flex-shrink-0" />
-          <span>Logout</span>
-        </button>
-      </div>
     </>
   );
 
