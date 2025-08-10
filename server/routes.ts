@@ -52,7 +52,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             email: user.email,
             name: user.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : undefined,
             username: user.username,
-            avatar: user.profileImageUrl
+            avatar: user.profileImageUrl,
+            onboardingCompleted: user.onboardingCompleted,
+            onboardingSkipped: user.onboardingSkipped
           });
         }
       }
@@ -68,7 +70,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             email: user.email,
             name: user.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : undefined,
             username: user.username,
-            avatar: user.profileImageUrl
+            avatar: user.profileImageUrl,
+            onboardingCompleted: user.onboardingCompleted,
+            onboardingSkipped: user.onboardingSkipped
           });
         }
       }
@@ -84,8 +88,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Mark onboarding as completed
   app.post('/api/user/onboarding-complete', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
-      if (!userId) {
+      // Use session user ID first, then fallback to claims
+      const sessionUserId = req.user?.id;
+      const claimsUserId = req.user?.claims?.sub;
+      
+      console.log("Onboarding complete - User ID debug:", {
+        sessionUserId,
+        claimsUserId,
+        userObject: req.user
+      });
+
+      // First try to find user by session ID
+      let userId = sessionUserId;
+      let user = null;
+      if (sessionUserId) {
+        user = await storage.getUser(sessionUserId);
+      }
+      
+      // If not found, try claims ID
+      if (!user && claimsUserId) {
+        userId = claimsUserId;
+        user = await storage.getUser(claimsUserId);
+      }
+
+      if (!user || !userId) {
         return res.status(401).json({ message: "User ID not found" });
       }
 
@@ -105,8 +131,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Mark onboarding as skipped (Limited Mode)
   app.post('/api/user/onboarding-skip', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
-      if (!userId) {
+      // Use session user ID first, then fallback to claims
+      const sessionUserId = req.user?.id;
+      const claimsUserId = req.user?.claims?.sub;
+      
+      console.log("Onboarding skip - User ID debug:", {
+        sessionUserId,
+        claimsUserId,
+        userObject: req.user
+      });
+
+      // First try to find user by session ID
+      let userId = sessionUserId;
+      let user = null;
+      if (sessionUserId) {
+        user = await storage.getUser(sessionUserId);
+      }
+      
+      // If not found, try claims ID
+      if (!user && claimsUserId) {
+        userId = claimsUserId;
+        user = await storage.getUser(claimsUserId);
+      }
+
+      if (!user || !userId) {
         return res.status(401).json({ message: "User ID not found" });
       }
 
