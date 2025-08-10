@@ -174,7 +174,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Return both database categories and new taxonomy categories
       const dbCategories = await storage.getCategories();
-      const combinedCategories = [...new Set([...dbCategories.map(c => c.name), ...allCategories])];
+      const combinedCategories = Array.from(new Set([...dbCategories.map(c => c.name), ...allCategories]));
       
       res.json(combinedCategories.map(name => ({ name })));
     } catch (error) {

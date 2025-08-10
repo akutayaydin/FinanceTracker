@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 export default function TransactionsPage() {
   const [activeTab, setActiveTab] = useState("all");
 
-  const { data: transactions = [] } = useQuery({
+  const { data: transactions = [] } = useQuery<any[]>({
     queryKey: ["/api/transactions"],
   });
 
@@ -72,7 +72,7 @@ export default function TransactionsPage() {
               </p>
             </CardHeader>
             <CardContent>
-              <TransactionsTable />
+              <TransactionsTable showFilters={true} />
             </CardContent>
           </Card>
         </TabsContent>

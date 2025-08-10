@@ -283,7 +283,7 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
                               <SelectValue placeholder="Select category" />
                             </SelectTrigger>
                             <SelectContent>
-                              {categories.map((category) => (
+                              {categories.map((category: string) => (
                                 <SelectItem key={category} value={category}>
                                   {category}
                                 </SelectItem>
