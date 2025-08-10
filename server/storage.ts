@@ -106,9 +106,12 @@ export class DatabaseStorage implements IStorage {
       .insert(users)
       .values(userData)
       .onConflictDoUpdate({
-        target: users.id,
+        target: users.username,
         set: {
-          ...userData,
+          email: userData.email,
+          firstName: userData.firstName,
+          lastName: userData.lastName,
+          profileImageUrl: userData.profileImageUrl,
           updatedAt: new Date(),
         },
       })
@@ -274,7 +277,8 @@ export class DatabaseStorage implements IStorage {
     if (userId) {
       query = query.where(eq(budgets.userId, userId));
     }
-    return await query;
+    const results = await query;
+    return results;
   }
 
   async getBudget(id: string): Promise<Budget | undefined> {
@@ -306,7 +310,8 @@ export class DatabaseStorage implements IStorage {
     if (userId) {
       query = query.where(eq(goals.userId, userId));
     }
-    return await query;
+    const results = await query;
+    return results;
   }
 
   async getGoal(id: string): Promise<Goal | undefined> {

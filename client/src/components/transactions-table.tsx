@@ -34,7 +34,9 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
       if (search) params.append("search", search);
       
       const response = await fetch(`/api/transactions?${params}`);
-      return response.json();
+      const data = await response.json();
+      // Ensure we always return an array
+      return Array.isArray(data) ? data : [];
     },
   });
 
@@ -107,7 +109,7 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
   };
 
   const handleExport = () => {
-    if (!transactions) return;
+    if (!Array.isArray(transactions) || transactions.length === 0) return;
 
     const csvContent = [
       ["Date", "Description", "Category", "Amount", "Type"],
@@ -144,12 +146,12 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
     return colors[category] || "bg-gray-100 text-gray-800";
   };
 
-  const paginatedTransactions = transactions?.slice(
+  const paginatedTransactions = Array.isArray(transactions) ? transactions.slice(
     (currentPage - 1) * pageSize,
     currentPage * pageSize
-  ) || [];
+  ) : [];
 
-  const totalPages = Math.ceil((transactions?.length || 0) / pageSize);
+  const totalPages = Math.ceil((Array.isArray(transactions) ? transactions.length : 0) / pageSize);
 
   if (isLoading) {
     return (
