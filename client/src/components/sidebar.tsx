@@ -8,7 +8,8 @@ import {
   Target,
   FileText, 
   Settings, 
-  TrendingUp 
+  TrendingUp,
+  LogOut 
 } from "lucide-react";
 
 const navigation = [
@@ -23,6 +24,10 @@ const navigation = [
 
 export default function Sidebar() {
   const [location] = useLocation();
+
+  const handleLogout = () => {
+    window.location.href = '/api/logout';
+  };
 
   return (
     <div className="bg-white w-64 border-r border-slate-200 flex flex-col">
@@ -55,6 +60,17 @@ export default function Sidebar() {
           })}
         </ul>
       </nav>
+      
+      {/* Logout section at bottom */}
+      <div className="p-4 border-t border-slate-200">
+        <button
+          onClick={handleLogout}
+          className="flex items-center space-x-3 px-3 py-2 rounded-lg transition-colors text-slate-700 hover:bg-red-50 hover:text-red-600 w-full"
+        >
+          <LogOut className="w-5 h-5" />
+          <span>Logout</span>
+        </button>
+      </div>
     </div>
   );
 }
