@@ -32,6 +32,7 @@ export function parseSmartCSV(csvText: string): SmartTransaction[] {
 
   const headers = rows[0].map(h => h.toLowerCase().trim());
   console.log("📋 CSV Headers:", headers);
+  console.log("📋 First data row:", rows[1]);
 
   // Smart column detection
   const mapping = detectColumns(headers);
@@ -65,63 +66,46 @@ export function parseSmartCSV(csvText: string): SmartTransaction[] {
 }
 
 function parseCSVRows(text: string): string[][] {
+  // Use a simpler, more reliable CSV parser
+  const lines = text.split(/\r?\n/).filter(line => line.trim());
   const rows: string[][] = [];
-  let currentRow: string[] = [];
-  let currentField = '';
-  let inQuotes = false;
-  let i = 0;
-
-  while (i < text.length) {
-    const char = text[i];
-    const nextChar = text[i + 1];
-
-    if (char === '"') {
-      if (inQuotes && nextChar === '"') {
-        currentField += '"';
-        i += 2;
-        continue;
+  
+  for (const line of lines) {
+    const fields: string[] = [];
+    let currentField = '';
+    let inQuotes = false;
+    
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i];
+      const nextChar = line[i + 1];
+      
+      if (char === '"') {
+        if (inQuotes && nextChar === '"') {
+          currentField += '"';
+          i++; // Skip next quote
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (char === ',' && !inQuotes) {
+        fields.push(currentField.trim());
+        currentField = '';
       } else {
-        inQuotes = !inQuotes;
-        i++;
-        continue;
+        currentField += char;
       }
     }
-
-    if (!inQuotes && (char === ',' || char === '\t')) {
-      currentRow.push(currentField.trim());
-      currentField = '';
-      i++;
-      continue;
-    }
-
-    if (!inQuotes && char === '\n') {
-      currentRow.push(currentField.trim());
-      if (currentRow.length > 0) {
-        rows.push(currentRow);
-      }
-      currentRow = [];
-      currentField = '';
-      i++;
-      continue;
-    }
-
-    if (char === '\r') {
-      i++;
-      continue;
-    }
-
-    currentField += char;
-    i++;
-  }
-
-  // Handle final field/row
-  if (currentField || currentRow.length > 0) {
-    currentRow.push(currentField.trim());
-    if (currentRow.length > 0) {
-      rows.push(currentRow);
+    
+    // Add final field
+    fields.push(currentField.trim());
+    
+    if (fields.some(field => field.length > 0)) {
+      rows.push(fields);
     }
   }
-
+  
+  console.log(`📋 Parsed ${rows.length} rows from CSV`);
+  console.log(`📋 Sample row 0:`, rows[0]);
+  console.log(`📋 Sample row 1:`, rows[1]);
+  
   return rows;
 }
 
@@ -192,7 +176,8 @@ function parseRow(row: string[], mapping: ColumnMapping, headers: string[]): Sma
     return null;
   }
 
-  console.log(`🗓️ Raw date from CSV: "${dateStr.trim()}" (column: ${headers[mapping.date]})`);
+  console.log(`🗓️ Raw date from CSV: "${dateStr.trim()}" (column: ${headers[mapping.date]}, index: ${mapping.date})`);
+  console.log(`🗓️ Full row data:`, row);
   const date = normalizeDate(dateStr.trim());
   if (!date) {
     console.warn(`❌ Failed to parse date: "${dateStr.trim()}"`);
@@ -250,6 +235,12 @@ function normalizeDate(dateStr: string): string | null {
   
   const cleaned = dateStr.trim();
   console.log(`🗓️ Parsing date: "${cleaned}"`);
+  
+  // Check for already malformed date (debugging)
+  if (cleaned.includes('202025')) {
+    console.error(`❌ MALFORMED DATE DETECTED: "${cleaned}" - this suggests column parsing issue`);
+    return null;
+  }
   
   // Try multiple date formats
   const formats = [
