@@ -36,14 +36,14 @@ const navigation = [
     href: "/accounts", 
     icon: Building, 
     description: "Bank & credit card accounts",
-    badge: "Plaid Sync"
+
   },
   { 
     name: "Transactions", 
     href: "/transactions", 
     icon: CreditCard, 
     description: "All transactions & categorization",
-    badge: "Smart Auto-Cat"
+
   },
   { 
     name: "Budget Wizard", 
