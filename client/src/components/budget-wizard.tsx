@@ -112,21 +112,24 @@ export function BudgetWizard({ onComplete }: BudgetWizardProps) {
       {
         name: "Housing",
         category: "Housing",
-        limit: housing,
+        limit: housing.toString(),
+        spent: "0",
         rationale: `Rent/mortgage $${data.rentOrMortgage} + utilities $${data.utilities || estimateUtilities(data.state)} ${isHousingBurdened ? '⚠️ Above 30% recommended limit' : ''}`,
         budgetType: "wizard-generated"
       },
       {
         name: "Groceries",
         category: "Dining",
-        limit: groceries,
+        limit: groceries.toString(),
+        spent: "0",
         rationale: `MIT Living Wage estimate for ${data.relationship} ${data.dependents !== "no-kids" ? "with children" : ""}`,
         budgetType: "wizard-generated"
       },
       {
         name: "Transportation",
         category: "Transport",
-        limit: transport,
+        limit: transport.toString(),
+        spent: "0",
         rationale: data.transportType === "car" ? 
           `AAA estimate: $${transportDetails.fuel || 0} fuel + $${transportDetails.insurance || 0} insurance + $${transportDetails.maintenance || 0} maintenance (${data.monthlyMiles || 900} miles)` :
           `${data.transportType === "public" ? "Transit pass" : "Mixed car/transit"}`,
@@ -135,7 +138,8 @@ export function BudgetWizard({ onComplete }: BudgetWizardProps) {
       {
         name: "Healthcare",
         category: "Health",
-        limit: healthcare,
+        limit: healthcare.toString(),
+        spent: "0",
         rationale: "Estimated based on household size and national averages",
         budgetType: "wizard-generated"
       }
@@ -145,7 +149,8 @@ export function BudgetWizard({ onComplete }: BudgetWizardProps) {
       budgetCategories.push({
         name: "Childcare",
         category: "Childcare",
-        limit: childcare,
+        limit: childcare.toString(),
+        spent: "0",
         rationale: `State average for ${data.childcareType} ${data.childcareHours} care`,
         budgetType: "wizard-generated"
       });
@@ -155,7 +160,8 @@ export function BudgetWizard({ onComplete }: BudgetWizardProps) {
       budgetCategories.push({
         name: "Debt Payments",
         category: "Debt",
-        limit: debtMinimums,
+        limit: debtMinimums.toString(),
+        spent: "0",
         rationale: "Minimum payments entered by user",
         budgetType: "wizard-generated"
       });
@@ -166,7 +172,8 @@ export function BudgetWizard({ onComplete }: BudgetWizardProps) {
     budgetCategories.push({
       name: "Emergency Fund",
       category: "Savings",
-      limit: emergencyMonthly,
+      limit: emergencyMonthly.toString(),
+      spent: "0",
       rationale: `Building ${data.emergencyFundMonths}-month emergency fund ($${emergencyTarget.toLocaleString()} target)`,
       budgetType: "wizard-generated"
     });
@@ -175,14 +182,15 @@ export function BudgetWizard({ onComplete }: BudgetWizardProps) {
       budgetCategories.push({
         name: "Subscriptions",
         category: "Entertainment",
-        limit: subscriptions,
+        limit: subscriptions.toString(),
+        spent: "0",
         rationale: "Streaming, phone, internet, and gym memberships",
         budgetType: "wizard-generated"
       });
     }
 
     // Calculate remaining for wants
-    const totalNeeds = budgetCategories.reduce((sum, cat) => sum + (cat.limit || 0), 0);
+    const totalNeeds = budgetCategories.reduce((sum, cat) => sum + (parseFloat(cat.limit) || 0), 0);
     const remainingForWants = monthlyIncome - totalNeeds;
 
     if (remainingForWants > 0) {
@@ -190,7 +198,8 @@ export function BudgetWizard({ onComplete }: BudgetWizardProps) {
       budgetCategories.push({
         name: "Dining Out",
         category: "Dining",
-        limit: Math.round(remainingForWants * 0.4),
+        limit: Math.round(remainingForWants * 0.4).toString(),
+        spent: "0",
         rationale: "40% of remaining budget for dining experiences",
         budgetType: "wizard-generated"
       });
@@ -198,7 +207,8 @@ export function BudgetWizard({ onComplete }: BudgetWizardProps) {
       budgetCategories.push({
         name: "Entertainment & Shopping",
         category: "Entertainment",
-        limit: Math.round(remainingForWants * 0.6),
+        limit: Math.round(remainingForWants * 0.6).toString(),
+        spent: "0",
         rationale: "60% of remaining budget for entertainment and discretionary spending",
         budgetType: "wizard-generated"
       });
