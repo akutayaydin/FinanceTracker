@@ -132,11 +132,11 @@ export default function MintStyleOverview({ className }: MintStyleOverviewProps)
     .sort((a, b) => b.amount - a.amount)
     .slice(0, 8);
 
-  // Calculate monthly trend (last 6 months)
-  const monthlyTrend = Array.from({ length: 6 }, (_, i) => {
+  // Calculate monthly trend (last 12 months for better historical view)
+  const monthlyTrend = Array.from({ length: 12 }, (_, i) => {
     const date = new Date();
-    date.setMonth(date.getMonth() - (5 - i));
-    const monthTransactions = transactions.filter(t => {
+    date.setMonth(date.getMonth() - (11 - i));
+    const monthTransactions = filteredTransactions.filter(t => {
       const tDate = new Date(t.date);
       return tDate.getMonth() === date.getMonth() && tDate.getFullYear() === date.getFullYear();
     });
@@ -151,11 +151,47 @@ export default function MintStyleOverview({ className }: MintStyleOverviewProps)
 
     return {
       month: date.toLocaleDateString('en-US', { month: 'short' }),
+      fullDate: date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
       income,
       expenses,
-      net: income - expenses
+      net: income - expenses,
+      transactionCount: monthTransactions.length
     };
   });
+
+  // Historical comparisons
+  const currentMonthData = monthlyTrend[monthlyTrend.length - 1];
+  const previousMonthData = monthlyTrend[monthlyTrend.length - 2];
+  const yearAgoData = monthlyTrend.length >= 12 ? monthlyTrend[monthlyTrend.length - 12] : null;
+
+  // Calculate percentage changes
+  const monthOverMonthChange = previousMonthData && previousMonthData.expenses > 0 
+    ? ((currentMonthData.expenses - previousMonthData.expenses) / previousMonthData.expenses) * 100
+    : 0;
+
+  const yearOverYearChange = yearAgoData && yearAgoData.expenses > 0
+    ? ((currentMonthData.expenses - yearAgoData.expenses) / yearAgoData.expenses) * 100
+    : 0;
+
+  // Top spending categories across all time
+  const historicalSpendingByCategory = filteredTransactions
+    .filter(t => t.type === 'expense')
+    .reduce((acc, t) => {
+      const category = t.category || 'Other';
+      acc[category] = (acc[category] || 0) + Math.abs(parseFloat(t.amount));
+      return acc;
+    }, {} as Record<string, number>);
+
+  const topCategories = Object.entries(historicalSpendingByCategory)
+    .map(([category, amount]) => ({ category, amount }))
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 5);
+
+  // Average monthly spending
+  const monthsWithData = monthlyTrend.filter(m => m.transactionCount > 0);
+  const avgMonthlySpending = monthsWithData.length > 0 
+    ? monthsWithData.reduce((sum, m) => sum + m.expenses, 0) / monthsWithData.length
+    : 0;
 
   const getAccountIcon = (type: string) => {
     switch (type) {
@@ -319,6 +355,81 @@ export default function MintStyleOverview({ className }: MintStyleOverviewProps)
 
         {/* Main Content Area */}
         <div className="lg:col-span-3 space-y-6">
+          {/* Historical Overview Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex items-center">
+                  <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                    <Calendar className="h-4 w-4 text-blue-600" />
+                  </div>
+                  <div className="ml-3 flex-1">
+                    <p className="text-sm font-medium text-gray-600">Avg Monthly Spending</p>
+                    <p className="text-lg font-bold text-gray-900">
+                      {formatCurrency(avgMonthlySpending)}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex items-center">
+                  <div className="w-8 h-8 bg-orange-100 rounded-full flex items-center justify-center">
+                    {monthOverMonthChange >= 0 ? (
+                      <TrendingUp className="h-4 w-4 text-orange-600" />
+                    ) : (
+                      <TrendingDown className="h-4 w-4 text-green-600" />
+                    )}
+                  </div>
+                  <div className="ml-3 flex-1">
+                    <p className="text-sm font-medium text-gray-600">vs Last Month</p>
+                    <p className={`text-lg font-bold ${monthOverMonthChange >= 0 ? 'text-orange-600' : 'text-green-600'}`}>
+                      {monthOverMonthChange >= 0 ? '+' : ''}{monthOverMonthChange.toFixed(1)}%
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex items-center">
+                  <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
+                    {yearOverYearChange >= 0 ? (
+                      <TrendingUp className="h-4 w-4 text-purple-600" />
+                    ) : (
+                      <TrendingDown className="h-4 w-4 text-green-600" />
+                    )}
+                  </div>
+                  <div className="ml-3 flex-1">
+                    <p className="text-sm font-medium text-gray-600">vs Last Year</p>
+                    <p className={`text-lg font-bold ${yearAgoData ? (yearOverYearChange >= 0 ? 'text-purple-600' : 'text-green-600') : 'text-gray-400'}`}>
+                      {yearAgoData ? `${yearOverYearChange >= 0 ? '+' : ''}${yearOverYearChange.toFixed(1)}%` : 'No data'}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex items-center">
+                  <div className="w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center">
+                    <BarChart3 className="h-4 w-4 text-indigo-600" />
+                  </div>
+                  <div className="ml-3 flex-1">
+                    <p className="text-sm font-medium text-gray-600">Active Months</p>
+                    <p className="text-lg font-bold text-gray-900">
+                      {monthsWithData.length} of 12
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
           {/* Monthly Spending Overview */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card>
@@ -376,22 +487,32 @@ export default function MintStyleOverview({ className }: MintStyleOverviewProps)
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <TrendingUp className="h-5 w-5" />
-                  6-Month Trend
+                  12-Month Historical Trend
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={200}>
                   <LineChart data={monthlyTrend}>
                     <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" />
+                    <XAxis 
+                      dataKey="month" 
+                      tick={{ fontSize: 12 }}
+                    />
                     <YAxis tickFormatter={(value) => formatCurrency(value)} />
-                    <Tooltip formatter={(value) => formatCurrency(value as number)} />
+                    <Tooltip 
+                      formatter={(value) => formatCurrency(value as number)}
+                      labelFormatter={(label, payload) => {
+                        const data = payload?.[0]?.payload;
+                        return data?.fullDate || label;
+                      }}
+                    />
                     <Line 
                       type="monotone" 
                       dataKey="income" 
                       stroke="#10B981" 
                       strokeWidth={2}
                       name="Income"
+                      dot={{ fill: '#10B981', strokeWidth: 2, r: 3 }}
                     />
                     <Line 
                       type="monotone" 
@@ -399,19 +520,62 @@ export default function MintStyleOverview({ className }: MintStyleOverviewProps)
                       stroke="#EF4444" 
                       strokeWidth={2}
                       name="Expenses"
+                      dot={{ fill: '#EF4444', strokeWidth: 2, r: 3 }}
                     />
                     <Line 
                       type="monotone" 
                       dataKey="net" 
                       stroke="#3B82F6" 
                       strokeWidth={2}
-                      name="Net"
+                      name="Net Cash Flow"
+                      dot={{ fill: '#3B82F6', strokeWidth: 2, r: 3 }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
               </CardContent>
             </Card>
           </div>
+
+          {/* Top Categories Over Time */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BarChart3 className="h-5 w-5" />
+                Top Spending Categories (All Time)
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {topCategories.map((item, index) => {
+                  const percentage = historicalSpendingByCategory ? 
+                    (item.amount / Object.values(historicalSpendingByCategory).reduce((a, b) => a + b, 0)) * 100 
+                    : 0;
+                  return (
+                    <div key={item.category} className="flex items-center justify-between">
+                      <div className="flex items-center gap-3 flex-1">
+                        <div className="text-sm text-gray-500 w-4">#{index + 1}</div>
+                        <div className="flex-1">
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm font-medium">{item.category}</span>
+                            <span className="text-sm text-gray-500">{percentage.toFixed(1)}%</span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2 mt-1">
+                            <div 
+                              className="bg-blue-600 h-2 rounded-full" 
+                              style={{ width: `${percentage}%` }}
+                            />
+                          </div>
+                        </div>
+                        <div className="text-sm font-medium text-right">
+                          {formatCurrency(item.amount)}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Quick Stats Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
