@@ -11,9 +11,10 @@ interface PlaidLinkProps {
   variant?: "default" | "outline" | "secondary";
   size?: "sm" | "default" | "lg";
   className?: string;
+  buttonText?: string;
 }
 
-export function PlaidLink({ onSuccess, variant = "default", size = "default", className }: PlaidLinkProps) {
+export function PlaidLink({ onSuccess, variant = "default", size = "default", className, buttonText = "Connect Bank Account" }: PlaidLinkProps) {
   const [linkToken, setLinkToken] = useState<string | null>(null);
   const [shouldOpenLink, setShouldOpenLink] = useState(false);
   const { toast } = useToast();
@@ -123,7 +124,7 @@ export function PlaidLink({ onSuccess, variant = "default", size = "default", cl
       ) : (
         <>
           <Building2 className="mr-2 h-4 w-4" />
-          Connect Bank Account
+          {buttonText}
         </>
       )}
     </Button>

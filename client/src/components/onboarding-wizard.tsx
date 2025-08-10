@@ -176,33 +176,91 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 
       case "connect-accounts":
         return (
-          <div className="space-y-6">
+          <div className="space-y-8">
             <div className="text-center">
-              <Building2 className="w-16 h-16 text-blue-600 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold mb-2">Connect Your Bank Accounts</h3>
-              <p className="text-gray-600 mb-6">
-                Securely connect your bank accounts to automatically import transactions and keep your data up to date.
+              <div className="w-20 h-20 bg-gradient-to-br from-green-500 to-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Building2 className="w-10 h-10 text-white" />
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 mb-3">Connect Your Bank Account</h3>
+              <p className="text-gray-600 max-w-lg mx-auto">
+                Securely link your bank account to automatically import transactions and keep your financial data current. 
+                This saves hours of manual data entry.
               </p>
             </div>
             
             {accounts.length > 0 ? (
-              <div className="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
-                <CheckCircle className="w-12 h-12 text-green-600 mx-auto mb-3" />
-                <h4 className="font-semibold text-green-900 mb-2">Great! You've connected {accounts.length} account(s)</h4>
-                <p className="text-green-700 text-sm">Your transactions are automatically syncing.</p>
+              <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl p-6 text-center max-w-md mx-auto">
+                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <CheckCircle className="w-8 h-8 text-green-600" />
+                </div>
+                <h4 className="font-semibold text-green-900 mb-2">Perfect! {accounts.length} Account{accounts.length > 1 ? 's' : ''} Connected</h4>
+                <p className="text-green-700 text-sm">Your bank account is linked and transactions will sync automatically.</p>
+                <div className="mt-4 pt-4 border-t border-green-200">
+                  <PlaidLink
+                    onSuccess={() => {
+                      queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+                      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+                    }}
+                    buttonText="Connect Another Account"
+                    variant="outline"
+                  />
+                </div>
               </div>
             ) : (
-              <div className="space-y-4">
-                <PlaidLink
-                  onSuccess={() => {
-                    queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
-                    queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
-                  }}
-                />
+              <div className="max-w-lg mx-auto space-y-6">
                 <div className="text-center">
-                  <p className="text-sm text-gray-500">
-                    Don't worry, you can always connect accounts later from the Accounts page.
-                  </p>
+                  <PlaidLink
+                    onSuccess={() => {
+                      queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+                      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+                    }}
+                    buttonText="Connect Your Bank Account"
+                  />
+                </div>
+                
+                <div className="bg-blue-50 border border-blue-200 rounded-xl p-6">
+                  <h4 className="font-medium text-blue-900 mb-3 flex items-center">
+                    <div className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center mr-2 flex-shrink-0">
+                      <span className="text-blue-600 text-sm">🔒</span>
+                    </div>
+                    Your data is completely secure
+                  </h4>
+                  <ul className="text-sm text-blue-800 space-y-2">
+                    <li className="flex items-start">
+                      <div className="w-1.5 h-1.5 bg-blue-600 rounded-full mt-2 mr-3 flex-shrink-0"></div>
+                      <span>Bank-level 256-bit encryption protects your information</span>
+                    </li>
+                    <li className="flex items-start">
+                      <div className="w-1.5 h-1.5 bg-blue-600 rounded-full mt-2 mr-3 flex-shrink-0"></div>
+                      <span>We never store your bank login credentials</span>
+                    </li>
+                    <li className="flex items-start">
+                      <div className="w-1.5 h-1.5 bg-blue-600 rounded-full mt-2 mr-3 flex-shrink-0"></div>
+                      <span>Read-only access - we can't move or access your money</span>
+                    </li>
+                    <li className="flex items-start">
+                      <div className="w-1.5 h-1.5 bg-blue-600 rounded-full mt-2 mr-3 flex-shrink-0"></div>
+                      <span>Used by millions and trusted by major financial institutions</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="bg-gray-50 rounded-xl p-4">
+                  <h4 className="font-medium text-gray-900 mb-2">What happens next:</h4>
+                  <div className="text-sm text-gray-700 space-y-1">
+                    <div className="flex items-center">
+                      <span className="font-medium text-blue-600 mr-2">1.</span>
+                      <span>Choose your bank from 12,000+ supported institutions</span>
+                    </div>
+                    <div className="flex items-center">
+                      <span className="font-medium text-blue-600 mr-2">2.</span>
+                      <span>Log in securely through your bank's official login</span>
+                    </div>
+                    <div className="flex items-center">
+                      <span className="font-medium text-blue-600 mr-2">3.</span>
+                      <span>Your recent transactions will import automatically</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
