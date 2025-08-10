@@ -16,10 +16,10 @@ export default function TransactionsPage() {
   const hasData = transactions.length > 0;
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 pt-16 md:pt-6">
       {/* Welcome Header */}
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold text-gray-900">Transaction History</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Transaction History</h1>
         <p className="text-gray-600">
           View, search, and manage all your financial transactions
         </p>
@@ -41,19 +41,19 @@ export default function TransactionsPage() {
         </div>
       )}
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="all" className="flex items-center gap-2">
-            <List className="h-4 w-4" />
-            All Transactions
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
+        <TabsList className="grid w-full grid-cols-3 h-auto p-1">
+          <TabsTrigger value="all" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
+            <List className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="hidden sm:inline">All</span> Transactions
           </TabsTrigger>
-          <TabsTrigger value="search" className="flex items-center gap-2">
-            <Search className="h-4 w-4" />
-            Search & Filter
+          <TabsTrigger value="search" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
+            <Search className="h-3 w-3 sm:h-4 sm:w-4" />
+            Search <span className="hidden sm:inline">& Filter</span>
           </TabsTrigger>
-          <TabsTrigger value="export" className="flex items-center gap-2">
-            <Download className="h-4 w-4" />
-            Export Data
+          <TabsTrigger value="export" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
+            <Download className="h-3 w-3 sm:h-4 sm:w-4" />
+            Export <span className="hidden sm:inline">Data</span>
           </TabsTrigger>
         </TabsList>
 

@@ -107,10 +107,10 @@ export default function ReportsPage() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 pt-16 md:pt-6">
       {/* Welcome Header */}
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold text-gray-900">Financial Reports</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Financial Reports</h1>
         <p className="text-gray-600">
           Generate comprehensive reports and export your financial data
         </p>
@@ -172,23 +172,23 @@ export default function ReportsPage() {
         </Card>
       )}
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="overview" className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4" />
-            Smart Insights
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto p-1">
+          <TabsTrigger value="overview" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
+            <BarChart3 className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="hidden sm:inline">Smart</span> Insights
           </TabsTrigger>
-          <TabsTrigger value="trends" className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4" />
-            Trend Analysis
+          <TabsTrigger value="trends" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
+            <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="hidden sm:inline">Trend</span> Analysis
           </TabsTrigger>
-          <TabsTrigger value="charts" className="flex items-center gap-2">
-            <PieChart className="h-4 w-4" />
-            Visual Reports
+          <TabsTrigger value="charts" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
+            <PieChart className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="hidden sm:inline">Visual</span> Reports
           </TabsTrigger>
-          <TabsTrigger value="export" className="flex items-center gap-2">
-            <Download className="h-4 w-4" />
-            Export Data
+          <TabsTrigger value="export" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
+            <Download className="h-3 w-3 sm:h-4 sm:w-4" />
+            Export <span className="hidden sm:inline">Data</span>
           </TabsTrigger>
         </TabsList>
 
@@ -202,7 +202,7 @@ export default function ReportsPage() {
                 <TrendingUp className="h-5 w-5 text-blue-600" />
                 AI-Powered Financial Insights
               </h3>
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
                 {insights.map((insight, index) => (
                   <Card key={index} className="border-l-4 border-l-blue-500 hover:shadow-lg transition-shadow duration-300">
                     <CardContent className="p-4">
@@ -349,7 +349,7 @@ export default function ReportsPage() {
 
           {/* Additional Interactive Charts */}
           {hasData && (
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid gap-4 sm:gap-6 grid-cols-1 md:grid-cols-2">
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
@@ -409,7 +409,7 @@ export default function ReportsPage() {
             </CardHeader>
             <CardContent className="p-6">
               <div className="space-y-6">
-                <div className="grid md:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
                   <div className="space-y-4 p-4 border rounded-lg hover:shadow-md transition-shadow duration-300">
                     <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
                       <FileText className="h-6 w-6 text-blue-600" />

@@ -20,10 +20,10 @@ export default function UploadPage() {
   const hasData = transactions.length > 0;
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 pt-16 md:pt-6">
       {/* Welcome Header */}
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold text-gray-900">Upload Your Financial Data</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Upload Your Financial Data</h1>
         <p className="text-gray-600">
           Import bank statements and credit card data to start tracking your finances
         </p>
@@ -44,19 +44,19 @@ export default function UploadPage() {
         </div>
       )}
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="upload" className="flex items-center gap-2">
-            <Upload className="h-4 w-4" />
-            Upload Files
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
+        <TabsList className="grid w-full grid-cols-3 h-auto p-1">
+          <TabsTrigger value="upload" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
+            <Upload className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="hidden sm:inline">Upload</span> Files
           </TabsTrigger>
-          <TabsTrigger value="preview" className="flex items-center gap-2">
-            <FileText className="h-4 w-4" />
-            Data Preview
+          <TabsTrigger value="preview" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
+            <FileText className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="hidden sm:inline">Data</span> Preview
           </TabsTrigger>
-          <TabsTrigger value="analytics" className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4" />
-            Quick Analytics
+          <TabsTrigger value="analytics" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
+            <BarChart3 className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="hidden sm:inline">Quick</span> Analytics
           </TabsTrigger>
         </TabsList>
 
@@ -75,7 +75,7 @@ export default function UploadPage() {
               <FileUploadZone />
               
               {/* Help Guide */}
-              <div className="mt-6 grid md:grid-cols-3 gap-4">
+              <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                 <div className="text-center p-4 bg-gray-50 rounded-lg">
                   <div className="w-10 h-10 bg-green-500 text-white rounded-full flex items-center justify-center mx-auto mb-2 text-lg font-bold">1</div>
                   <h4 className="font-semibold text-gray-900">Download from Bank</h4>

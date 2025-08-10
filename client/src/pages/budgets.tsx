@@ -255,7 +255,7 @@ export default function BudgetsPage() {
   );
 
   return (
-    <div className="container mx-auto p-6">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 pt-16 md:pt-6">
       <div className="mb-8">
         <h1 className="text-3xl font-bold tracking-tight">Budget Management</h1>
         <p className="text-muted-foreground">
@@ -284,18 +284,18 @@ export default function BudgetsPage() {
         </div>
       )}
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="overview" className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4" />
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
+        <TabsList className="grid w-full grid-cols-3 h-auto p-1">
+          <TabsTrigger value="overview" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
+            <BarChart3 className="h-3 w-3 sm:h-4 sm:w-4" />
             Overview
           </TabsTrigger>
-          <TabsTrigger value="charts" className="flex items-center gap-2">
-            <PieChart className="h-4 w-4" />
+          <TabsTrigger value="charts" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
+            <PieChart className="h-3 w-3 sm:h-4 sm:w-4" />
             Charts
           </TabsTrigger>
-          <TabsTrigger value="manage" className="flex items-center gap-2">
-            <Plus className="h-4 w-4" />
+          <TabsTrigger value="manage" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
+            <Plus className="h-3 w-3 sm:h-4 sm:w-4" />
             Add Budget
           </TabsTrigger>
         </TabsList>

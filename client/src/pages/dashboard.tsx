@@ -17,10 +17,10 @@ export default function Dashboard() {
   const hasData = transactions.length > 0;
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 pt-16 md:pt-6">
       {/* Welcome Header */}
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold text-gray-900">Financial Dashboard</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Financial Dashboard</h1>
         <p className="text-gray-600">
           Your complete financial overview and insights in one place
         </p>
@@ -42,19 +42,19 @@ export default function Dashboard() {
         </div>
       )}
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="overview" className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4" />
-            Financial Overview
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
+        <TabsList className="grid w-full grid-cols-3 h-auto p-1">
+          <TabsTrigger value="overview" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
+            <BarChart3 className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="hidden sm:inline">Financial</span> Overview
           </TabsTrigger>
-          <TabsTrigger value="analytics" className="flex items-center gap-2">
-            <PieChart className="h-4 w-4" />
-            Detailed Analytics
+          <TabsTrigger value="analytics" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
+            <PieChart className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="hidden sm:inline">Detailed</span> Analytics
           </TabsTrigger>
-          <TabsTrigger value="recent" className="flex items-center gap-2">
-            <List className="h-4 w-4" />
-            Recent Activity
+          <TabsTrigger value="recent" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2 sm:py-3">
+            <List className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="hidden sm:inline">Recent</span> Activity
           </TabsTrigger>
         </TabsList>
 

@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { 
   Upload, 
   BarChart3, 
@@ -9,7 +11,9 @@ import {
   FileText, 
   Settings, 
   TrendingUp,
-  LogOut 
+  LogOut,
+  Menu,
+  X
 } from "lucide-react";
 
 const navigation = [
@@ -24,13 +28,27 @@ const navigation = [
 
 export default function Sidebar() {
   const [location] = useLocation();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const handleLogout = () => {
     window.location.href = '/api/logout';
   };
 
-  return (
-    <div className="bg-white w-64 border-r border-slate-200 flex flex-col">
+  // Mobile menu button
+  const MobileMenuButton = () => (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="md:hidden fixed top-4 left-4 z-50 bg-white shadow-md"
+      onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+    >
+      {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+    </Button>
+  );
+
+  // Sidebar content
+  const SidebarContent = () => (
+    <>
       <div className="p-6 border-b border-slate-200">
         <div className="flex items-center space-x-3">
           <div className="w-8 h-8 bg-financial-primary rounded-lg flex items-center justify-center">
@@ -46,13 +64,17 @@ export default function Sidebar() {
             const isActive = location === item.href || (location === "/" && item.href === "/dashboard");
             return (
               <li key={item.name}>
-                <Link href={item.href} className={cn(
-                  "flex items-center space-x-3 px-3 py-2 rounded-lg transition-colors",
-                  isActive 
-                    ? "bg-financial-primary text-white" 
-                    : "text-slate-700 hover:bg-slate-100"
-                )}>
-                  <item.icon className="w-5 h-5" />
+                <Link 
+                  href={item.href} 
+                  className={cn(
+                    "flex items-center space-x-3 px-3 py-3 rounded-lg transition-colors text-sm font-medium",
+                    isActive 
+                      ? "bg-financial-primary text-white" 
+                      : "text-slate-700 hover:bg-slate-100"
+                  )}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  <item.icon className="w-5 h-5 flex-shrink-0" />
                   <span>{item.name}</span>
                 </Link>
               </li>
@@ -65,12 +87,39 @@ export default function Sidebar() {
       <div className="p-4 border-t border-slate-200">
         <button
           onClick={handleLogout}
-          className="flex items-center space-x-3 px-3 py-2 rounded-lg transition-colors text-slate-700 hover:bg-red-50 hover:text-red-600 w-full"
+          className="flex items-center space-x-3 px-3 py-3 rounded-lg transition-colors text-slate-700 hover:bg-red-50 hover:text-red-600 w-full text-sm font-medium"
         >
-          <LogOut className="w-5 h-5" />
+          <LogOut className="w-5 h-5 flex-shrink-0" />
           <span>Logout</span>
         </button>
       </div>
-    </div>
+    </>
+  );
+
+  return (
+    <>
+      <MobileMenuButton />
+      
+      {/* Mobile overlay */}
+      {isMobileMenuOpen && (
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+
+      {/* Desktop sidebar */}
+      <div className="hidden md:flex bg-white w-64 border-r border-slate-200 flex-col">
+        <SidebarContent />
+      </div>
+
+      {/* Mobile sidebar */}
+      <div className={cn(
+        "fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 flex flex-col transform transition-transform duration-300 ease-in-out md:hidden",
+        isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+      )}>
+        <SidebarContent />
+      </div>
+    </>
   );
 }
