@@ -32,14 +32,15 @@ export function getSession() {
     tableName: "sessions",
   });
   return session({
-    secret: process.env.SESSION_SECRET || "dev-secret-key",
+    secret: process.env.SESSION_SECRET!,
     store: sessionStore,
     resave: false,
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: false, // Set to true in production with HTTPS
+      secure: false, // Set to false for development
       maxAge: sessionTtl,
+      sameSite: 'lax',
     },
   });
 }
@@ -57,17 +58,20 @@ function updateUserSession(
 async function upsertUser(
   claims: any,
 ) {
-  const existingUser = await storage.getUserByUsername(claims["email"] || claims["sub"]);
-  
-  if (existingUser) {
-    return existingUser;
+  try {
+    return await storage.upsertUser({
+      id: claims["sub"],
+      email: claims["email"],
+      firstName: claims["first_name"],
+      lastName: claims["last_name"],
+      profileImageUrl: claims["profile_image_url"],
+      username: claims["email"] || `user_${claims["sub"]}`,
+      password: "oauth_user", // OAuth users don't need passwords
+    });
+  } catch (error) {
+    console.error("Error upserting user:", error);
+    throw error;
   }
-
-  // Create new user from OAuth claims
-  return await storage.createUser({
-    username: claims["email"] || `user_${claims["sub"]}`,
-    password: "oauth_user", // OAuth users don't need passwords
-  });
 }
 
 export async function setupAuth(app: Express) {
