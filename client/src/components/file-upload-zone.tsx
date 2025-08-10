@@ -26,20 +26,22 @@ export default function FileUploadZone() {
       const response = await apiRequest("POST", "/api/transactions/bulk", transactions);
       return response.json();
     },
-    onSuccess: (data) => {
-      // Force refresh of all transaction-related queries
-      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/analytics/summary"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/analytics/categories"] });
+    onSuccess: async (data) => {
+      // Force refresh of all transaction-related queries with proper await
+      await queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/analytics/summary"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/analytics/categories"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/categories"] });
       
       // Also refetch immediately to ensure UI updates
-      queryClient.refetchQueries({ queryKey: ["/api/transactions"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/transactions"] });
       
       console.log("Upload successful, uploaded transactions:", data?.length || 0);
+      console.log("🔄 All caches invalidated and data refreshed");
       
       toast({
-        title: "Success",
-        description: `${data?.length || 0} transactions uploaded successfully!`,
+        title: "Upload Complete!",
+        description: `${data?.length || 0} transactions uploaded successfully! Switch to the Preview tab to view your imported data.`,
       });
     },
     onError: () => {
