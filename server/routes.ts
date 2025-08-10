@@ -71,8 +71,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Update transaction
-  app.patch("/api/transactions/:id", async (req, res) => {
+  // Update transaction (protected route)
+  app.patch("/api/transactions/:id", isAuthenticated, async (req, res) => {
     try {
       const { id } = req.params;
       const updates = insertTransactionSchema.partial().parse(req.body);
@@ -88,8 +88,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Delete transaction
-  app.delete("/api/transactions/:id", async (req, res) => {
+  // Delete transaction (protected route)
+  app.delete("/api/transactions/:id", isAuthenticated, async (req, res) => {
     try {
       const { id } = req.params;
       const deleted = await storage.deleteTransaction(id);
@@ -104,8 +104,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get financial summary
-  app.get("/api/analytics/summary", async (req, res) => {
+  // Get financial summary (protected route)
+  app.get("/api/analytics/summary", isAuthenticated, async (req, res) => {
     try {
       const { startDate, endDate } = req.query;
       const start = startDate ? new Date(startDate as string) : undefined;
@@ -118,8 +118,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get category breakdown
-  app.get("/api/analytics/categories", async (req, res) => {
+  // Get category breakdown (protected route)
+  app.get("/api/analytics/categories", isAuthenticated, async (req, res) => {
     try {
       const { type } = req.query;
       const transactionType = type === "income" || type === "expense" ? type : undefined;
@@ -131,8 +131,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get all categories
-  app.get("/api/categories", async (req, res) => {
+  // Get all categories (protected route)
+  app.get("/api/categories", isAuthenticated, async (req, res) => {
     try {
       const categories = await storage.getCategories();
       res.json(categories);

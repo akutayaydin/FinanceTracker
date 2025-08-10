@@ -38,19 +38,17 @@ export default function Sidebar() {
       <nav className="flex-1 p-4">
         <ul className="space-y-2">
           {navigation.map((item) => {
-            const isActive = location === item.href || (location === "/" && item.href === "/upload");
+            const isActive = location === item.href || (location === "/" && item.href === "/dashboard");
             return (
               <li key={item.name}>
-                <Link href={item.href}>
-                  <a className={cn(
-                    "flex items-center space-x-3 px-3 py-2 rounded-lg transition-colors",
-                    isActive 
-                      ? "bg-financial-primary text-white" 
-                      : "text-slate-700 hover:bg-slate-100"
-                  )}>
-                    <item.icon className="w-5 h-5" />
-                    <span>{item.name}</span>
-                  </a>
+                <Link href={item.href} className={cn(
+                  "flex items-center space-x-3 px-3 py-2 rounded-lg transition-colors",
+                  isActive 
+                    ? "bg-financial-primary text-white" 
+                    : "text-slate-700 hover:bg-slate-100"
+                )}>
+                  <item.icon className="w-5 h-5" />
+                  <span>{item.name}</span>
                 </Link>
               </li>
             );
