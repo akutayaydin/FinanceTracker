@@ -266,9 +266,9 @@ export default function BudgetsPage() {
 
       <Tabs defaultValue="overview" className="space-y-6">
         <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="charts">Visual Breakdown</TabsTrigger>
-          <TabsTrigger value="manage">Manage Budgets</TabsTrigger>
+          <TabsTrigger value="overview">Dashboard</TabsTrigger>
+          <TabsTrigger value="charts">Charts & Analytics</TabsTrigger>
+          <TabsTrigger value="manage">Create & Edit Budgets</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
@@ -366,49 +366,74 @@ export default function BudgetsPage() {
 
         <TabsContent value="manage" className="space-y-6">
           {/* Create new budget */}
-          <Card className="mb-8">
+          <Card className="mb-8 border-blue-200 bg-blue-50/50">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Plus className="h-5 w-5" />
-                Create New Budget
+              <CardTitle className="flex items-center gap-2 text-blue-900">
+                <Plus className="h-5 w-5 text-blue-600" />
+                Add a New Budget Category
               </CardTitle>
+              <p className="text-sm text-blue-700">
+                Set spending limits for different categories like groceries, entertainment, or utilities
+              </p>
             </CardHeader>
             <CardContent>
-              <div className="flex gap-4">
-                <Input
-                  placeholder="Budget name (e.g., Groceries, Entertainment)"
-                  value={newBudget.name}
-                  onChange={(e) => setNewBudget({ ...newBudget, name: e.target.value })}
-                  className="flex-1"
-                />
-                <Input
-                  placeholder="Monthly limit ($)"
-                  type="number"
-                  value={newBudget.limit}
-                  onChange={(e) => setNewBudget({ ...newBudget, limit: e.target.value })}
-                  className="w-40"
-                />
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Category Name
+                    </label>
+                    <Input
+                      placeholder="e.g., Groceries, Entertainment, Gas"
+                      value={newBudget.name}
+                      onChange={(e) => setNewBudget({ ...newBudget, name: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Monthly Spending Limit
+                    </label>
+                    <Input
+                      placeholder="Enter amount (e.g., 500)"
+                      type="number"
+                      value={newBudget.limit}
+                      onChange={(e) => setNewBudget({ ...newBudget, limit: e.target.value })}
+                    />
+                  </div>
+                </div>
                 <Button 
                   onClick={handleAddBudget}
                   disabled={createBudgetMutation.isPending}
+                  className="w-full md:w-auto"
                 >
-                  {createBudgetMutation.isPending ? "Adding..." : "Add Budget"}
+                  {createBudgetMutation.isPending ? "Creating Budget..." : "Create Budget"}
                 </Button>
               </div>
             </CardContent>
           </Card>
 
-          {/* Budget list */}
+          {/* Existing Budgets */}
           {(budgets as Budget[]).length === 0 ? (
-            <Card>
+            <Card className="border-dashed border-2 border-gray-300">
               <CardContent className="p-8 text-center">
-                <p className="text-muted-foreground">
-                  No budgets created yet. Create your first budget to start tracking spending.
-                </p>
+                <div className="flex flex-col items-center space-y-3">
+                  <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
+                    <Plus className="h-6 w-6 text-gray-400" />
+                  </div>
+                  <h3 className="text-lg font-medium text-gray-900">No budgets yet</h3>
+                  <p className="text-gray-500 max-w-sm">
+                    Start by creating your first budget above. Set spending limits for categories like groceries, entertainment, or bills to track your finances better.
+                  </p>
+                </div>
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-gray-900">Your Budget Categories</h3>
+                <p className="text-sm text-gray-500">Click any budget to edit it</p>
+              </div>
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {(budgets as Budget[]).map((budget: Budget) => {
                 const spent = parseFloat(budget.spent);
                 const limit = parseFloat(budget.limit);
@@ -426,7 +451,7 @@ export default function BudgetsPage() {
                             variant="ghost"
                             size="sm"
                             onClick={() => startEditingBudget(budget)}
-                            title="Edit budget name and limit"
+                            title="Edit budget name and spending limit"
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
@@ -556,18 +581,18 @@ export default function BudgetsPage() {
                           <Button
                             variant="outline"
                             size="sm"
-                            className="flex-1"
+                            className="flex-1 text-xs"
                             onClick={() => startEditingSpent(budget)}
                           >
-                            Update Spent
+                            Update Amount Spent
                           </Button>
                           <Button
                             variant="outline"
                             size="sm"
-                            className="flex-1"
+                            className="flex-1 text-xs"
                             onClick={() => startEditingBudget(budget)}
                           >
-                            Edit Budget
+                            Edit Name & Limit
                           </Button>
                         </div>
                       )}
@@ -575,6 +600,7 @@ export default function BudgetsPage() {
                   </Card>
                 );
               })}
+              </div>
             </div>
           )}
         </TabsContent>

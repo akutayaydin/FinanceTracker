@@ -16,7 +16,7 @@ const navigation = [
   { name: "Upload Data", href: "/upload", icon: Upload },
   { name: "Dashboard", href: "/dashboard", icon: BarChart3 },
   { name: "Transactions", href: "/transactions", icon: List },
-  { name: "Budgets", href: "/budgets", icon: PieChart },
+  { name: "Budget Tracker", href: "/budgets", icon: PieChart },
   { name: "Goals", href: "/goals", icon: Target },
   { name: "Reports", href: "/reports", icon: FileText },
   { name: "Settings", href: "/settings", icon: Settings },
