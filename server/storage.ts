@@ -1,5 +1,12 @@
-import { type User, type InsertUser, type Transaction, type InsertTransaction, type Category, type InsertCategory, type Budget, type InsertBudget, type Goal, type InsertGoal, type TransactionFilters } from "@shared/schema";
-import { randomUUID } from "crypto";
+import { db } from "./db";
+import { transactions, budgets, goals, users, categories } from "@shared/schema";
+import { eq, and, gte, lte, like, or } from "drizzle-orm";
+import { sql } from "drizzle-orm";
+import type { 
+  User, InsertUser, Transaction, InsertTransaction, Category, InsertCategory, 
+  Budget, InsertBudget, Goal, InsertGoal, TransactionFilters 
+} from "@shared/schema";
+import { defaultCategories } from "../client/src/lib/transaction-classifier";
 
 export interface IStorage {
   // User methods
@@ -46,143 +53,149 @@ export interface IStorage {
     amount: number;
     count: number;
   }[]>;
+
+  // Database initialization
+  initializeDefaultCategories(): Promise<void>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-  private transactions: Map<string, Transaction>;
-  private categories: Map<string, Category>;
-  private budgets: Map<string, Budget>;
-  private goals: Map<string, Goal>;
-
+export class DatabaseStorage implements IStorage {
   constructor() {
-    this.users = new Map();
-    this.transactions = new Map();
-    this.categories = new Map();
-    this.budgets = new Map();
-    this.goals = new Map();
-    this.initializeDefaultCategories();
+    // Initialize default categories when storage is created
+    this.initializeDefaultCategories().catch(console.error);
   }
 
-  private initializeDefaultCategories() {
-    const defaultCategories: InsertCategory[] = [
-      { name: "Food & Dining", color: "#3b82f6", type: "expense" },
-      { name: "Transportation", color: "#8b5cf6", type: "expense" },
-      { name: "Utilities", color: "#f59e0b", type: "expense" },
-      { name: "Entertainment", color: "#ef4444", type: "expense" },
-      { name: "Healthcare", color: "#06b6d4", type: "expense" },
-      { name: "Shopping", color: "#ec4899", type: "expense" },
-      { name: "Salary", color: "#10b981", type: "income" },
-      { name: "Freelance", color: "#84cc16", type: "income" },
-      { name: "Investment", color: "#6366f1", type: "income" },
-    ];
+  async initializeDefaultCategories(): Promise<void> {
+    try {
+      // Check if categories already exist
+      const existingCategories = await db.select().from(categories).limit(1);
+      if (existingCategories.length > 0) return;
 
-    defaultCategories.forEach(cat => {
-      const id = randomUUID();
-      this.categories.set(id, { ...cat, id });
-    });
+      // Insert default categories
+      const categoriesToInsert = defaultCategories.map(cat => ({
+        name: cat.name,
+        ledgerType: cat.ledgerType,
+        color: cat.color,
+        isDefault: "true",
+        userId: null, // System categories
+      }));
+
+      await db.insert(categories).values(categoriesToInsert);
+    } catch (error) {
+      console.error("Error initializing default categories:", error);
+    }
   }
 
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db.insert(users).values(insertUser).returning();
     return user;
   }
 
   async getTransactions(userId?: string, filters?: TransactionFilters): Promise<Transaction[]> {
-    let transactions = Array.from(this.transactions.values());
+    let query = db.select().from(transactions);
+    const conditions = [];
 
     if (userId) {
-      transactions = transactions.filter(t => t.userId === userId);
+      conditions.push(eq(transactions.userId, userId));
     }
 
     if (filters?.startDate) {
-      const startDate = new Date(filters.startDate);
-      transactions = transactions.filter(t => new Date(t.date) >= startDate);
+      conditions.push(gte(transactions.date, new Date(filters.startDate)));
     }
 
     if (filters?.endDate) {
-      const endDate = new Date(filters.endDate);
-      transactions = transactions.filter(t => new Date(t.date) <= endDate);
+      conditions.push(lte(transactions.date, new Date(filters.endDate)));
     }
 
     if (filters?.category) {
-      transactions = transactions.filter(t => t.category === filters.category);
+      conditions.push(eq(transactions.category, filters.category));
     }
 
     if (filters?.type) {
-      transactions = transactions.filter(t => t.type === filters.type);
+      conditions.push(eq(transactions.type, filters.type));
     }
 
     if (filters?.search) {
-      const search = filters.search.toLowerCase();
-      transactions = transactions.filter(t => 
-        t.description.toLowerCase().includes(search) ||
-        t.category.toLowerCase().includes(search)
+      conditions.push(
+        or(
+          like(transactions.description, `%${filters.search}%`),
+          like(transactions.category, `%${filters.search}%`)
+        )
       );
     }
 
-    return transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions));
+    }
+
+    const results = await query.orderBy(sql`${transactions.date} DESC`);
+    return results;
   }
 
   async getTransaction(id: string): Promise<Transaction | undefined> {
-    return this.transactions.get(id);
+    const [transaction] = await db.select().from(transactions).where(eq(transactions.id, id));
+    return transaction || undefined;
   }
 
   async createTransaction(transaction: InsertTransaction): Promise<Transaction> {
-    const id = randomUUID();
-    const newTransaction: Transaction = {
-      ...transaction,
-      id,
-      userId: transaction.userId || null,
-      merchant: transaction.merchant || null,
-      createdAt: new Date(),
-    };
-    this.transactions.set(id, newTransaction);
+    const [newTransaction] = await db
+      .insert(transactions)
+      .values({
+        ...transaction,
+        rawAmount: transaction.rawAmount?.toString() || transaction.amount,
+        amount: transaction.amount,
+      })
+      .returning();
     return newTransaction;
   }
 
-  async createTransactions(transactions: InsertTransaction[]): Promise<Transaction[]> {
-    const created: Transaction[] = [];
-    for (const transaction of transactions) {
-      const created_transaction = await this.createTransaction(transaction);
-      created.push(created_transaction);
-    }
-    return created;
+  async createTransactions(transactionList: InsertTransaction[]): Promise<Transaction[]> {
+    const insertData = transactionList.map(transaction => ({
+      ...transaction,
+      rawAmount: transaction.rawAmount?.toString() || transaction.amount,
+      amount: transaction.amount,
+    }));
+
+    const newTransactions = await db
+      .insert(transactions)
+      .values(insertData)
+      .returning();
+    return newTransactions;
   }
 
   async updateTransaction(id: string, transaction: Partial<InsertTransaction>): Promise<Transaction | undefined> {
-    const existing = this.transactions.get(id);
-    if (!existing) return undefined;
-
-    const updated: Transaction = { ...existing, ...transaction };
-    this.transactions.set(id, updated);
-    return updated;
+    const [updated] = await db
+      .update(transactions)
+      .set({
+        ...transaction,
+        rawAmount: transaction.rawAmount?.toString() || transaction.amount || undefined,
+        amount: transaction.amount || undefined,
+      })
+      .where(eq(transactions.id, id))
+      .returning();
+    return updated || undefined;
   }
 
   async deleteTransaction(id: string): Promise<boolean> {
-    return this.transactions.delete(id);
+    const result = await db.delete(transactions).where(eq(transactions.id, id));
+    return (result.rowCount || 0) > 0;
   }
 
   async getCategories(): Promise<Category[]> {
-    return Array.from(this.categories.values());
+    return await db.select().from(categories);
   }
 
   async createCategory(category: InsertCategory): Promise<Category> {
-    const id = randomUUID();
-    const newCategory: Category = { ...category, id };
-    this.categories.set(id, newCategory);
+    const [newCategory] = await db.insert(categories).values(category).returning();
     return newCategory;
   }
 
@@ -196,13 +209,13 @@ export class MemStorage implements IStorage {
     if (startDate) filters.startDate = startDate.toISOString();
     if (endDate) filters.endDate = endDate.toISOString();
 
-    const transactions = await this.getTransactions(userId, filters);
+    const transactionList = await this.getTransactions(userId, filters);
 
-    const income = transactions
+    const income = transactionList
       .filter(t => t.type === "income")
       .reduce((sum, t) => sum + parseFloat(t.amount), 0);
 
-    const expenses = transactions
+    const expenses = transactionList
       .filter(t => t.type === "expense")
       .reduce((sum, t) => sum + parseFloat(t.amount), 0);
 
@@ -210,7 +223,7 @@ export class MemStorage implements IStorage {
       totalIncome: income,
       totalExpenses: expenses,
       netSavings: income - expenses,
-      transactionCount: transactions.length,
+      transactionCount: transactionList.length,
     };
   }
 
@@ -222,10 +235,10 @@ export class MemStorage implements IStorage {
     const filters: TransactionFilters = {};
     if (type) filters.type = type;
 
-    const transactions = await this.getTransactions(userId, filters);
+    const transactionList = await this.getTransactions(userId, filters);
     const breakdown = new Map<string, { amount: number; count: number }>();
 
-    transactions.forEach(transaction => {
+    transactionList.forEach(transaction => {
       const category = transaction.category;
       const existing = breakdown.get(category) || { amount: 0, count: 0 };
       breakdown.set(category, {
@@ -240,83 +253,69 @@ export class MemStorage implements IStorage {
     }));
   }
 
-  // Budget methods
   async getBudgets(userId?: string): Promise<Budget[]> {
-    let budgets = Array.from(this.budgets.values());
+    let query = db.select().from(budgets);
     if (userId) {
-      budgets = budgets.filter(b => b.userId === userId);
+      query = query.where(eq(budgets.userId, userId));
     }
-    return budgets.sort((a, b) => a.name.localeCompare(b.name));
+    return await query;
   }
 
   async getBudget(id: string): Promise<Budget | undefined> {
-    return this.budgets.get(id);
+    const [budget] = await db.select().from(budgets).where(eq(budgets.id, id));
+    return budget || undefined;
   }
 
   async createBudget(budget: InsertBudget): Promise<Budget> {
-    const id = randomUUID();
-    const newBudget: Budget = {
-      ...budget,
-      id,
-      userId: budget.userId || null,
-      spent: budget.spent || "0",
-      createdAt: new Date(),
-    };
-    this.budgets.set(id, newBudget);
+    const [newBudget] = await db.insert(budgets).values(budget).returning();
     return newBudget;
   }
 
   async updateBudget(id: string, budget: Partial<InsertBudget>): Promise<Budget | undefined> {
-    const existing = this.budgets.get(id);
-    if (!existing) return undefined;
-
-    const updated: Budget = { ...existing, ...budget };
-    this.budgets.set(id, updated);
-    return updated;
+    const [updated] = await db
+      .update(budgets)
+      .set(budget)
+      .where(eq(budgets.id, id))
+      .returning();
+    return updated || undefined;
   }
 
   async deleteBudget(id: string): Promise<boolean> {
-    return this.budgets.delete(id);
+    const result = await db.delete(budgets).where(eq(budgets.id, id));
+    return (result.rowCount || 0) > 0;
   }
 
-  // Goal methods
   async getGoals(userId?: string): Promise<Goal[]> {
-    let goals = Array.from(this.goals.values());
+    let query = db.select().from(goals);
     if (userId) {
-      goals = goals.filter(g => g.userId === userId);
+      query = query.where(eq(goals.userId, userId));
     }
-    return goals.sort((a, b) => a.name.localeCompare(b.name));
+    return await query;
   }
 
   async getGoal(id: string): Promise<Goal | undefined> {
-    return this.goals.get(id);
+    const [goal] = await db.select().from(goals).where(eq(goals.id, id));
+    return goal || undefined;
   }
 
   async createGoal(goal: InsertGoal): Promise<Goal> {
-    const id = randomUUID();
-    const newGoal: Goal = {
-      ...goal,
-      id,
-      userId: goal.userId || null,
-      saved: goal.saved || "0",
-      createdAt: new Date(),
-    };
-    this.goals.set(id, newGoal);
+    const [newGoal] = await db.insert(goals).values(goal).returning();
     return newGoal;
   }
 
   async updateGoal(id: string, goal: Partial<InsertGoal>): Promise<Goal | undefined> {
-    const existing = this.goals.get(id);
-    if (!existing) return undefined;
-
-    const updated: Goal = { ...existing, ...goal };
-    this.goals.set(id, updated);
-    return updated;
+    const [updated] = await db
+      .update(goals)
+      .set(goal)
+      .where(eq(goals.id, id))
+      .returning();
+    return updated || undefined;
   }
 
   async deleteGoal(id: string): Promise<boolean> {
-    return this.goals.delete(id);
+    const result = await db.delete(goals).where(eq(goals.id, id));
+    return (result.rowCount || 0) > 0;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
