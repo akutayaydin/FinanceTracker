@@ -47,10 +47,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "User ID not found" });
       }
       
+      // Disable all caching to ensure fresh data
+      res.set({
+        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0',
+        'Surrogate-Control': 'no-store',
+      });
+      
       const filters = transactionFiltersSchema.parse(req.query);
       const transactions = await storage.getTransactions(userId, filters);
+      console.log(`Transactions API: Returning ${transactions.length} transactions for user ${userId}`);
       res.json(transactions);
     } catch (error) {
+      console.error("Transaction fetch error:", error);
       res.status(400).json({ message: "Invalid filter parameters" });
     }
   });
@@ -78,9 +88,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create multiple transactions (bulk upload) (protected route)
   app.post("/api/transactions/bulk", isAuthenticated, async (req, res) => {
     try {
-      console.log("Received bulk upload data:", JSON.stringify(req.body, null, 2));
       const transactions = z.array(insertTransactionSchema).parse(req.body);
+      console.log(`Bulk upload: Processing ${transactions.length} transactions`);
+      
       const created = await storage.createTransactions(transactions);
+      console.log(`Bulk upload: Successfully created ${created.length} transactions`);
       res.status(201).json(created);
     } catch (error) {
       console.error("Bulk upload validation error:", error);
