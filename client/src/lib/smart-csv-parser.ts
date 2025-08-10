@@ -242,49 +242,42 @@ function normalizeDate(dateStr: string): string | null {
     return null;
   }
   
-  // Try multiple date formats
+  // Try multiple date formats with exact matching
   const formats = [
-    /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/, // MM/dd/yyyy
-    /^(\d{4})-(\d{1,2})-(\d{1,2})$/, // yyyy-MM-dd  
-    /^(\d{1,2})-(\d{1,2})-(\d{4})$/, // MM-dd-yyyy
-    /^(\d{1,2})\/(\d{1,2})\/(\d{2})$/, // MM/dd/yy
+    { pattern: /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/, type: 'MM/dd/yyyy' }, // MM/dd/yyyy
+    { pattern: /^(\d{4})-(\d{1,2})-(\d{1,2})$/, type: 'yyyy-MM-dd' }, // yyyy-MM-dd  
+    { pattern: /^(\d{1,2})-(\d{1,2})-(\d{4})$/, type: 'MM-dd-yyyy' }, // MM-dd-yyyy
+    { pattern: /^(\d{1,2})\/(\d{1,2})\/(\d{2})$/, type: 'MM/dd/yy' }, // MM/dd/yy
   ];
 
   for (const format of formats) {
-    const match = cleaned.match(format);
+    const match = cleaned.match(format.pattern);
     if (match) {
+      console.log(`🎯 Matched format: ${format.type}`, match);
       let month, day, year;
       
-      if (format.source.includes('yyyy')) {
-        if (format.source.startsWith('^\\(\\d{4}')) {
-          // yyyy-MM-dd format
-          [, year, month, day] = match;
-        } else {
-          // MM/dd/yyyy or MM-dd-yyyy format  
-          [, month, day, year] = match;
-        }
-        // Ensure year is exactly 4 digits
-        if (year.length !== 4) {
-          console.warn(`❌ Invalid year length: "${year}" in date: "${cleaned}"`);
-          return null;
-        }
-      } else {
-        // MM/dd/yy - assume 20xx
+      if (format.type === 'yyyy-MM-dd') {
+        [, year, month, day] = match;
+      } else if (format.type === 'MM/dd/yy') {
         [, month, day, year] = match;
-        year = `20${year}`;
+        // Convert 2-digit year to 4-digit (assume 20xx)
+        year = year.length === 2 ? `20${year}` : year;
+      } else {
+        // MM/dd/yyyy or MM-dd-yyyy format  
+        [, month, day, year] = match;
       }
 
       // Debug the components before normalizing
       console.log(`🔍 Date components: month="${month}", day="${day}", year="${year}"`);
       
-      const normalized = `${month.padStart(2, '0')}/${day.padStart(2, '0')}/${year}`;
-      console.log(`✅ Date normalized: "${cleaned}" → "${normalized}"`);
-      
-      // Final validation - ensure no corruption
-      if (normalized.includes('202025') || year.length !== 4) {
-        console.error(`❌ CORRUPTED NORMALIZATION: "${normalized}" from "${cleaned}"`);
+      // Validate components
+      if (!month || !day || !year || year.length !== 4) {
+        console.warn(`❌ Invalid date components: month="${month}", day="${day}", year="${year}"`);
         return null;
       }
+      
+      const normalized = `${month.padStart(2, '0')}/${day.padStart(2, '0')}/${year}`;
+      console.log(`✅ Date normalized: "${cleaned}" → "${normalized}"`);
       
       return normalized;
     }
