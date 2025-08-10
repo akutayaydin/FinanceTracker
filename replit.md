@@ -11,6 +11,15 @@ UI/UX Design Preference: Clear, intuitive interfaces with prominent call-to-acti
 
 ## Recent Changes
 
+### Smart Auto-Categorization System Implementation (August 10, 2025)
+- Built comprehensive category taxonomy with 16 primary categories (Income, Expenses, Transfers, Debt, Adjustments)
+- Implemented intelligent keyword matching for automatic transaction categorization
+- Added Smart Categorize button with priority-based matching for conflicting categories
+- Enhanced categorization logic to properly handle Uber/Lyft as Transport > Rideshare vs Tips/Gig
+- Fixed amount sign handling to correctly categorize positive/negative transactions
+- Added real-time auto-categorization for all transaction sources (Plaid, CSV, manual)
+- Successfully categorizes merchants like Starbucks→Dining, Shell→Transport>Gas, Credit Card Payments→Transfers
+
 ### Complete Plaid API Integration for Real Bank Data (August 10, 2025)
 - Implemented full Plaid SDK integration with user's sandbox credentials
 - Created PlaidLink React component for secure bank account authentication

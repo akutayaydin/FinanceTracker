@@ -213,19 +213,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         // Update if:
         // 1. Transaction has no category or generic category, OR
-        // 2. New categorization is confident and different from current
+        // 2. New categorization is confident and different from current, OR  
+        // 3. We want to fix specific mismatches (Tips/Gig → Transport > Rideshare)
         const shouldUpdate = (
           !transaction.category || 
           transaction.category === 'Other' || 
           transaction.category === 'Uncategorized' ||
           transaction.category.startsWith('Food & Dining') || // Update old categories
-          transaction.category.startsWith('Transportation')
+          transaction.category.startsWith('Transportation') ||
+          (transaction.category === 'Tips/Gig' && categorization.category === 'Transport > Rideshare') // Fix Uber/Lyft
         ) || (
-          categorization.confidence > 0.5 && 
+          categorization.confidence > 0.3 && 
           categorization.category !== transaction.category
         );
 
-        if (shouldUpdate && categorization.confidence >= 0.1) {
+        if (shouldUpdate && categorization.confidence > 0.05) {
           await storage.updateTransaction(transaction.id, {
             category: categorization.category
           });

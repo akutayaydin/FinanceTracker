@@ -363,8 +363,18 @@ export class TransactionCategorizer {
         }
       }
 
-      // Calculate confidence
-      const confidence = totalChecks > 0 ? matches / totalChecks : 0;
+      // Calculate confidence - boost confidence for strong keyword matches
+      let confidence = totalChecks > 0 ? matches / totalChecks : 0;
+      
+      // Boost confidence for exact merchant name matches
+      if (matches > 0) {
+        const hasStrongMatch = rule.keywords.some(keyword => 
+          keyword.length > 3 && searchText.includes(keyword.toLowerCase())
+        );
+        if (hasStrongMatch) {
+          confidence = Math.min(confidence * 1.5, 1.0); // Boost but cap at 1.0
+        }
+      }
       
       if (confidence > 0) {
         const taxonomy = CATEGORY_TAXONOMY.find(t => 
