@@ -4,6 +4,7 @@ interface User {
   id: string;
   email: string;
   onboardingCompleted?: boolean;
+  onboardingSkipped?: boolean;
 }
 
 export function useOnboarding() {
@@ -12,7 +13,8 @@ export function useOnboarding() {
   });
 
   return {
-    shouldShowOnboarding: user && !user.onboardingCompleted,
+    shouldShowOnboarding: user && !user.onboardingCompleted && !user.onboardingSkipped,
+    isInLimitedMode: user && !user.onboardingCompleted && user.onboardingSkipped,
     isLoading
   };
 }

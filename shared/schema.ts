@@ -90,13 +90,14 @@ export const goals = pgTable("goals", {
 
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  email: varchar("email").unique(),
+  email: varchar("email").unique().notNull(),
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
   onboardingCompleted: boolean("onboarding_completed").default(false),
+  onboardingSkipped: boolean("onboarding_skipped").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

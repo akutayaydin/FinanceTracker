@@ -15,6 +15,7 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   upsertUser(user: UpsertUser): Promise<User>;
+  updateUser(userId: string, updates: Partial<InsertUser>): Promise<User>;
   updateUserOnboarding(userId: string, completed: boolean): Promise<User>;
 
   // Transaction methods
@@ -133,6 +134,17 @@ export class DatabaseStorage implements IStorage {
         },
       })
       .returning();
+    return user;
+  }
+
+  async updateUser(userId: string, updates: Partial<InsertUser>): Promise<User> {
+    console.log(`Updating user ${userId} with:`, updates);
+    const [user] = await db
+      .update(users)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
+    console.log(`Updated user:`, user);
     return user;
   }
 

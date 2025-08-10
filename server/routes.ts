@@ -80,6 +80,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to fetch user" });
     }
   });
+
+  // Mark onboarding as completed
+  app.post('/api/user/onboarding-complete', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User ID not found" });
+      }
+
+      await storage.updateUser(userId, { 
+        onboardingCompleted: true,
+        onboardingSkipped: false 
+      });
+      
+      console.log(`User ${userId} completed onboarding`);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error completing onboarding:", error);
+      res.status(500).json({ message: "Failed to complete onboarding" });
+    }
+  });
+
+  // Mark onboarding as skipped (Limited Mode)
+  app.post('/api/user/onboarding-skip', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User ID not found" });
+      }
+
+      await storage.updateUser(userId, { 
+        onboardingSkipped: true,
+        onboardingCompleted: false 
+      });
+      
+      console.log(`User ${userId} skipped onboarding - entering Limited Mode`);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error skipping onboarding:", error);
+      res.status(500).json({ message: "Failed to skip onboarding" });
+    }
+  });
   // Get all transactions with optional filters (protected route)
   app.get("/api/transactions", isAuthenticated, async (req, res) => {
     try {

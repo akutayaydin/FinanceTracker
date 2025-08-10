@@ -21,9 +21,10 @@ interface OnboardingStep {
 
 interface OnboardingWizardProps {
   onComplete: () => void;
+  onSkip?: () => void;
 }
 
-export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
+export function OnboardingWizard({ onComplete, onSkip }: OnboardingWizardProps) {
   const [currentStep, setCurrentStep] = useState(0);
   const [completedSteps, setCompletedSteps] = useState<Set<string>>(new Set());
   const queryClient = useQueryClient();
@@ -52,7 +53,8 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
       // Force cache refresh and update
       queryClient.setQueryData(["/api/auth/user"], (oldData: any) => ({
         ...oldData,
-        onboardingCompleted: true
+        onboardingCompleted: true,
+        onboardingSkipped: false
       }));
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       // Close the wizard
@@ -65,6 +67,28 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
       setTimeout(() => {
         window.location.href = '/dashboard';
       }, 100);
+    }
+  });
+
+  // Mark onboarding as skipped (Limited Mode)
+  const skipOnboardingMutation = useMutation({
+    mutationFn: () => apiRequest("POST", "/api/user/onboarding-skip"),
+    onSuccess: () => {
+      console.log('Onboarding skipped - entering Limited Mode');
+      // Force cache refresh and update
+      queryClient.setQueryData(["/api/auth/user"], (oldData: any) => ({
+        ...oldData,
+        onboardingSkipped: true,
+        onboardingCompleted: false
+      }));
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      // Close the wizard
+      if (onSkip) onSkip();
+    },
+    onError: (error) => {
+      console.error('Failed to skip onboarding:', error);
+      // Still enter limited mode even if backend fails
+      if (onSkip) onSkip();
     }
   });
 
@@ -170,11 +194,8 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
   };
 
   const handleSkip = () => {
-    // Skip Setup button - mark onboarding as complete and redirect
-    completeOnboardingMutation.mutate();
-    setTimeout(() => {
-      window.location.href = '/dashboard';
-    }, 500);
+    // Skip Setup button - enter Limited Mode
+    skipOnboardingMutation.mutate();
   };
 
   const renderStepContent = () => {

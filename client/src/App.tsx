@@ -20,11 +20,13 @@ import { AccountsPage } from "@/pages/accounts";
 import Sidebar from "@/components/sidebar";
 import MobileTopNav from "@/components/mobile-top-nav";
 import { OnboardingWizard } from "@/components/onboarding-wizard";
+import { SetupReminderBanner } from "@/components/setup-reminder-banner";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
-  const { shouldShowOnboarding, isLoading: onboardingLoading } = useOnboarding();
+  const { shouldShowOnboarding, isInLimitedMode, isLoading: onboardingLoading } = useOnboarding();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [showOnboardingModal, setShowOnboardingModal] = useState(false);
 
   // Normal cache management
   useEffect(() => {
@@ -58,6 +60,12 @@ function Router() {
       <Sidebar isMobileMenuOpen={isMobileMenuOpen} setIsMobileMenuOpen={setIsMobileMenuOpen} />
       <div className="flex-1 flex flex-col md:ml-0 ml-0">
         <MobileTopNav onMenuClick={() => setIsMobileMenuOpen(true)} />
+        
+        {/* Setup Reminder Banner for Limited Mode */}
+        {isInLimitedMode && (
+          <SetupReminderBanner onFinishSetup={() => setShowOnboardingModal(true)} />
+        )}
+        
         <div className="flex-1 overflow-auto">
           <Switch>
             <Route path="/" component={Dashboard} />
@@ -74,18 +82,27 @@ function Router() {
         </div>
       </div>
       
-      {/* Onboarding Wizard */}
-      {shouldShowOnboarding && (
+      {/* Onboarding Wizard - Show for first time or when manually triggered */}
+      {(shouldShowOnboarding || showOnboardingModal) && (
         <OnboardingWizard
           onComplete={() => {
+            setShowOnboardingModal(false);
             // Force immediate cache update and refresh
             queryClient.setQueryData(["/api/auth/user"], (oldData: any) => ({
               ...oldData,
-              onboardingCompleted: true
+              onboardingCompleted: true,
+              onboardingSkipped: false
             }));
             queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-            queryClient.resetQueries({ queryKey: ["/api/auth/user"] });
-
+          }}
+          onSkip={() => {
+            setShowOnboardingModal(false);
+            // Mark as skipped (Limited Mode)
+            queryClient.setQueryData(["/api/auth/user"], (oldData: any) => ({
+              ...oldData,
+              onboardingSkipped: true
+            }));
+            queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
           }}
         />
       )}
