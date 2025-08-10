@@ -613,29 +613,34 @@ export class DatabaseStorage implements IStorage {
     newUsersThisWeek: number;
     avgTransactionsPerUser: number;
   }> {
-    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    
-    const [usersResult] = await db.execute(sql`SELECT COUNT(*) as total FROM users`);
-    const [newUsersResult] = await db.execute(sql`
-      SELECT COUNT(*) as count FROM users 
-      WHERE created_at >= ${weekAgo.toISOString()}
-    `);
-    const [transactionsResult] = await db.execute(sql`SELECT COUNT(*) as total FROM transactions`);
-    const [budgetsResult] = await db.execute(sql`SELECT COUNT(*) as total FROM budgets`);
-    const [accountsResult] = await db.execute(sql`SELECT COUNT(*) as total FROM accounts`);
-    
-    const totalUsers = Number((usersResult as any).total) || 0;
-    const totalTransactions = Number((transactionsResult as any).total) || 0;
-    const avgTransactionsPerUser = totalUsers > 0 ? Math.round(totalTransactions / totalUsers) : 0;
-    
-    return {
-      totalUsers,
-      totalTransactions,
-      totalBudgets: Number((budgetsResult as any).total) || 0,
-      totalAccounts: Number((accountsResult as any).total) || 0,
-      newUsersThisWeek: Number((newUsersResult as any).count) || 0,
-      avgTransactionsPerUser,
-    };
+    try {
+      const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      
+      const usersResult = await db.execute(sql`SELECT COUNT(*) as total FROM users`);
+      const newUsersResult = await db.execute(sql`
+        SELECT COUNT(*) as count FROM users 
+        WHERE created_at >= ${weekAgo.toISOString()}
+      `);
+      const transactionsResult = await db.execute(sql`SELECT COUNT(*) as total FROM transactions`);
+      const budgetsResult = await db.execute(sql`SELECT COUNT(*) as total FROM budgets`);
+      const accountsResult = await db.execute(sql`SELECT COUNT(*) as total FROM accounts`);
+      
+      const totalUsers = Number((usersResult.rows[0] as any)?.total) || 0;
+      const totalTransactions = Number((transactionsResult.rows[0] as any)?.total) || 0;
+      const avgTransactionsPerUser = totalUsers > 0 ? Math.round(totalTransactions / totalUsers) : 0;
+      
+      return {
+        totalUsers,
+        totalTransactions,
+        totalBudgets: Number((budgetsResult.rows[0] as any)?.total) || 0,
+        totalAccounts: Number((accountsResult.rows[0] as any)?.total) || 0,
+        newUsersThisWeek: Number((newUsersResult.rows[0] as any)?.count) || 0,
+        avgTransactionsPerUser,
+      };
+    } catch (error) {
+      console.error("Error getting admin stats:", error);
+      throw error;
+    }
   }
 
   async getAllUsersWithStats(): Promise<Array<User & {
@@ -643,29 +648,34 @@ export class DatabaseStorage implements IStorage {
     budgetCount: number;
     accountCount: number;
   }>> {
-    const allUsers = await db.select().from(users);
-    const usersWithStats = [];
-    
-    for (const user of allUsers) {
-      const [transactionCountResult] = await db.execute(sql`
-        SELECT COUNT(*) as count FROM transactions WHERE user_id = ${user.id}
-      `);
-      const [budgetCountResult] = await db.execute(sql`
-        SELECT COUNT(*) as count FROM budgets WHERE user_id = ${user.id}
-      `);
-      const [accountCountResult] = await db.execute(sql`
-        SELECT COUNT(*) as count FROM accounts WHERE user_id = ${user.id}
-      `);
+    try {
+      const allUsers = await db.select().from(users);
+      const usersWithStats = [];
       
-      usersWithStats.push({
-        ...user,
-        transactionCount: Number((transactionCountResult as any).count) || 0,
-        budgetCount: Number((budgetCountResult as any).count) || 0,
-        accountCount: Number((accountCountResult as any).count) || 0,
-      });
+      for (const user of allUsers) {
+        const transactionCountResult = await db.execute(sql`
+          SELECT COUNT(*) as count FROM transactions WHERE user_id = ${user.id}
+        `);
+        const budgetCountResult = await db.execute(sql`
+          SELECT COUNT(*) as count FROM budgets WHERE user_id = ${user.id}
+        `);
+        const accountCountResult = await db.execute(sql`
+          SELECT COUNT(*) as count FROM accounts WHERE user_id = ${user.id}
+        `);
+        
+        usersWithStats.push({
+          ...user,
+          transactionCount: Number((transactionCountResult.rows[0] as any)?.count) || 0,
+          budgetCount: Number((budgetCountResult.rows[0] as any)?.count) || 0,
+          accountCount: Number((accountCountResult.rows[0] as any)?.count) || 0,
+        });
+      }
+      
+      return usersWithStats;
+    } catch (error) {
+      console.error("Error getting users with stats:", error);
+      throw error;
     }
-    
-    return usersWithStats;
   }
 
   async resetUserData(userId: string): Promise<void> {
