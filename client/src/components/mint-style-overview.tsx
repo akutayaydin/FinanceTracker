@@ -85,6 +85,31 @@ export default function MintStyleOverview({ className }: MintStyleOverviewProps)
     ? transactions.filter(t => t.accountId === selectedAccountId)
     : transactions;
 
+  // Calculate data source breakdown
+  const dataSourceBreakdown = transactions.reduce((acc, t) => {
+    const source = t.source || 'manual';
+    acc[source] = (acc[source] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
+
+  const getSourceLabel = (source: string) => {
+    switch (source) {
+      case 'csv': return 'CSV Upload';
+      case 'plaid': return 'Bank Import';
+      case 'manual': 
+      default: return 'Manual Entry';
+    }
+  };
+
+  const getSourceColor = (source: string) => {
+    switch (source) {
+      case 'csv': return 'bg-blue-100 text-blue-800';
+      case 'plaid': return 'bg-green-100 text-green-800';
+      case 'manual':
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
   // Get current month transactions
   const currentMonth = new Date().getMonth();
   const currentYear = new Date().getFullYear();
@@ -182,12 +207,23 @@ export default function MintStyleOverview({ className }: MintStyleOverviewProps)
 
   return (
     <div className={`space-y-6 ${className}`}>
-      {/* Header with Net Worth */}
-      <div className="flex justify-between items-center">
+      {/* Header with Net Worth and Data Sources */}
+      <div className="flex flex-col lg:flex-row lg:justify-between lg:items-start gap-4">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Overview</h1>
           <p className="text-gray-600 mt-1">Your complete financial picture</p>
+          
+          {/* Data Source Summary */}
+          <div className="flex flex-wrap items-center gap-2 mt-3">
+            <span className="text-sm text-gray-500">Data Sources:</span>
+            {Object.entries(dataSourceBreakdown).map(([source, count]) => (
+              <Badge key={source} variant="secondary" className={getSourceColor(source)}>
+                {getSourceLabel(source)}: {count}
+              </Badge>
+            ))}
+          </div>
         </div>
+        
         <Card className="px-6 py-4">
           <div className="flex items-center gap-3">
             <div className="text-sm text-gray-600">Net Worth</div>
@@ -258,7 +294,14 @@ export default function MintStyleOverview({ className }: MintStyleOverviewProps)
                           >
                             <div>
                               <div className="text-sm font-medium">{account.name}</div>
-                              <div className="text-xs text-gray-500">{account.institution}</div>
+                              <div className="text-xs text-gray-500 flex items-center gap-2">
+                                {account.institution}
+                                {account.plaidAccountId && (
+                                  <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200">
+                                    Bank Connected
+                                  </Badge>
+                                )}
+                              </div>
                             </div>
                             <div className="text-sm">
                               {showBalances ? formatCurrency(parseFloat(account.balance || '0')) : '••••'}
