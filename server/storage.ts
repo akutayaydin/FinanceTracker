@@ -152,7 +152,11 @@ export class DatabaseStorage implements IStorage {
     console.log(`Updating onboarding status for user ${userId} to ${completed}`);
     const [user] = await db
       .update(users)
-      .set({ onboardingCompleted: completed, updatedAt: new Date() })
+      .set({ 
+        onboardingCompleted: completed, 
+        onboardingSkipped: completed ? false : undefined,
+        updatedAt: new Date() 
+      })
       .where(eq(users.id, userId))
       .returning();
     console.log(`Updated user onboarding:`, user);

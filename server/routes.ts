@@ -115,10 +115,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "User ID not found" });
       }
 
-      await storage.updateUser(userId, { 
-        onboardingCompleted: true,
-        onboardingSkipped: false 
-      });
+      await storage.updateUserOnboarding(userId, true);
       
       console.log(`User ${userId} completed onboarding`);
       res.json({ success: true });
@@ -158,9 +155,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "User ID not found" });
       }
 
+      // Update user to mark onboarding as skipped
       await storage.updateUser(userId, { 
-        onboardingSkipped: true,
-        onboardingCompleted: false 
+        onboardingSkipped: true 
       });
       
       console.log(`User ${userId} skipped onboarding - entering Limited Mode`);
