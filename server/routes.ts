@@ -42,7 +42,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get all transactions with optional filters (protected route)
   app.get("/api/transactions", isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
       if (!userId) {
         return res.status(401).json({ message: "User ID not found" });
       }
@@ -131,7 +131,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get financial summary (protected route)
   app.get("/api/analytics/summary", isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
       if (!userId) {
         return res.status(401).json({ message: "User ID not found" });
       }
@@ -150,7 +150,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get category breakdown (protected route)
   app.get("/api/analytics/categories", isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user?.claims?.sub || req.user?.id;
+      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
       if (!userId) {
         return res.status(401).json({ message: "User ID not found" });
       }
@@ -487,6 +487,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           connectionSource: 'plaid',
         });
         createdAccounts.push(account);
+        
+        // Automatically sync transactions for the new account
+        try {
+          await storage.syncAccount(account.id);
+        } catch (syncError) {
+          console.error('Failed to sync new account:', syncError);
+        }
       }
 
       res.json({ accounts: createdAccounts });

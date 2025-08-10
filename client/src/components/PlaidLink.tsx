@@ -45,10 +45,14 @@ export function PlaidLink({ onSuccess, variant = "default", size = "default", cl
       return response.json();
     },
     onSuccess: (data) => {
+      // Invalidate all relevant queries to refresh the dashboard
       queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/analytics/summary"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/analytics/categories"] });
       toast({
         title: "Success!",
-        description: `Successfully linked ${data.accounts.length} account(s)`,
+        description: `Successfully linked ${data.accounts.length} account(s) and imported transactions`,
       });
       onSuccess?.();
     },
