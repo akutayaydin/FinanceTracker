@@ -7,8 +7,18 @@ This is a full-stack financial analytics application that allows users to upload
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+UI/UX Design Preference: Clear, intuitive interfaces with prominent call-to-action buttons, step-by-step guides, and user-friendly language. Tabbed layouts with descriptive icons and conversational form labels.
 
 ## Recent Changes
+
+### UI/UX Design System Implementation (August 10, 2025)
+- Applied Budget Tracker's intuitive design approach across the entire application
+- Implemented consistent tabbed interfaces with clear icons and user-friendly labels
+- Added prominent call-to-action banners with gradient designs for new users
+- Created step-by-step visual guides and onboarding flows
+- Enhanced empty states with encouraging messaging and clear next steps
+- Applied conversational form design with descriptive labels and helpful examples
+- Implemented consistent color schemes and visual hierarchy throughout all pages
 
 ### Authentication Implementation (January 10, 2025)
 - Added complete email-based authentication system using Replit's OpenID Connect

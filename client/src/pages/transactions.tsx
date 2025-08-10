@@ -1,16 +1,127 @@
-import Header from "@/components/header";
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { List, Filter, Search, Download, Upload, Plus } from "lucide-react";
 import TransactionsTable from "@/components/transactions-table";
+import { useQuery } from "@tanstack/react-query";
 
-export default function Transactions() {
+export default function TransactionsPage() {
+  const [activeTab, setActiveTab] = useState("all");
+
+  const { data: transactions = [] } = useQuery({
+    queryKey: ["/api/transactions"],
+  });
+
+  const hasData = transactions.length > 0;
+
   return (
-    <>
-      <Header 
-        title="Transactions"
-        subtitle="View and manage all your transactions"
-      />
-      <main className="flex-1 p-6 overflow-auto">
-        <TransactionsTable showFilters />
-      </main>
-    </>
+    <div className="p-6 space-y-6">
+      {/* Welcome Header */}
+      <div className="space-y-2">
+        <h1 className="text-3xl font-bold text-gray-900">Transaction History</h1>
+        <p className="text-gray-600">
+          View, search, and manage all your financial transactions
+        </p>
+      </div>
+
+      {/* Call-to-action if no data */}
+      {!hasData && (
+        <div className="bg-gradient-to-r from-orange-500 to-red-600 rounded-xl p-8 text-white">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+              <Upload className="h-6 w-6" />
+            </div>
+            <div>
+              <h2 className="text-2xl font-bold">No Transactions Yet</h2>
+              <p className="text-orange-100">Upload your bank data to start viewing and managing your transactions</p>
+              <p className="text-orange-200 text-sm mt-1">👆 Go to Upload Data to get started</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="all" className="flex items-center gap-2">
+            <List className="h-4 w-4" />
+            All Transactions
+          </TabsTrigger>
+          <TabsTrigger value="search" className="flex items-center gap-2">
+            <Search className="h-4 w-4" />
+            Search & Filter
+          </TabsTrigger>
+          <TabsTrigger value="export" className="flex items-center gap-2">
+            <Download className="h-4 w-4" />
+            Export Data
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="all" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <List className="h-5 w-5" />
+                Complete Transaction History
+              </CardTitle>
+              <p className="text-sm text-gray-600">
+                All your imported transactions in chronological order
+              </p>
+            </CardHeader>
+            <CardContent>
+              <TransactionsTable />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="search" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Filter className="h-5 w-5" />
+                Advanced Search & Filtering
+              </CardTitle>
+              <p className="text-sm text-gray-600">
+                Find specific transactions using filters and search
+              </p>
+            </CardHeader>
+            <CardContent>
+              <TransactionsTable showFilters />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="export" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Download className="h-5 w-5" />
+                Export Your Data
+              </CardTitle>
+              <p className="text-sm text-gray-600">
+                Download your transaction data in various formats
+              </p>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <p className="text-gray-600">
+                  Export your transaction data for use in other applications or for backup purposes.
+                </p>
+                <div className="flex gap-4">
+                  <Button className="flex items-center gap-2">
+                    <Download className="h-4 w-4" />
+                    Export as CSV
+                  </Button>
+                  <Button variant="outline" className="flex items-center gap-2">
+                    <Download className="h-4 w-4" />
+                    Export as PDF Report
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 }

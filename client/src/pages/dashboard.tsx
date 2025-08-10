@@ -1,23 +1,85 @@
-import Header from "@/components/header";
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BarChart3, PieChart, TrendingUp, Upload, List, Target } from "lucide-react";
 import EnhancedAnalytics from "@/components/enhanced-analytics";
 import TransactionsTable from "@/components/transactions-table";
+import { useQuery } from "@tanstack/react-query";
 
 export default function Dashboard() {
-  return (
-    <>
-      <Header 
-        title="Enhanced Financial Dashboard"
-        subtitle="Smart categorization with ledger types - proper P&L excluding transfers"
-      />
-      <main className="flex-1 p-6 overflow-auto">
-        {/* Enhanced Analytics with Ledger Types */}
-        <EnhancedAnalytics />
+  const [activeTab, setActiveTab] = useState("overview");
 
-        {/* Recent Transactions */}
-        <div className="mt-8">
-          <TransactionsTable limit={10} />
+  const { data: transactions = [] } = useQuery({
+    queryKey: ["/api/transactions"],
+  });
+
+  const hasData = transactions.length > 0;
+
+  return (
+    <div className="p-6 space-y-6">
+      {/* Welcome Header */}
+      <div className="space-y-2">
+        <h1 className="text-3xl font-bold text-gray-900">Financial Dashboard</h1>
+        <p className="text-gray-600">
+          Your complete financial overview and insights in one place
+        </p>
+      </div>
+
+      {/* Call-to-action if no data */}
+      {!hasData && (
+        <div className="bg-gradient-to-r from-green-500 to-blue-600 rounded-xl p-8 text-white">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+              <Upload className="h-6 w-6" />
+            </div>
+            <div>
+              <h2 className="text-2xl font-bold">Get Started with Your Financial Data</h2>
+              <p className="text-green-100">Upload your transaction data to see powerful insights and analytics</p>
+              <p className="text-green-200 text-sm mt-1">👆 Upload CSV files from your bank or credit card</p>
+            </div>
+          </div>
         </div>
-      </main>
-    </>
+      )}
+
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="overview" className="flex items-center gap-2">
+            <BarChart3 className="h-4 w-4" />
+            Financial Overview
+          </TabsTrigger>
+          <TabsTrigger value="analytics" className="flex items-center gap-2">
+            <PieChart className="h-4 w-4" />
+            Detailed Analytics
+          </TabsTrigger>
+          <TabsTrigger value="recent" className="flex items-center gap-2">
+            <List className="h-4 w-4" />
+            Recent Activity
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-6">
+          <EnhancedAnalytics />
+        </TabsContent>
+
+        <TabsContent value="analytics" className="space-y-6">
+          <EnhancedAnalytics />
+        </TabsContent>
+
+        <TabsContent value="recent" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <List className="h-5 w-5" />
+                Recent Transactions
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <TransactionsTable limit={10} />
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 }
