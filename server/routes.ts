@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertTransactionSchema, transactionFiltersSchema } from "@shared/schema";
-import { z } from "zod";
+import { z, ZodError } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Get all transactions with optional filters
@@ -19,22 +19,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create single transaction
   app.post("/api/transactions", async (req, res) => {
     try {
+      console.log("Received transaction data:", JSON.stringify(req.body, null, 2));
       const transaction = insertTransactionSchema.parse(req.body);
       const created = await storage.createTransaction(transaction);
       res.status(201).json(created);
     } catch (error) {
-      res.status(400).json({ message: "Invalid transaction data" });
+      console.error("Transaction validation error:", error);
+      if (error instanceof ZodError) {
+        res.status(400).json({ 
+          message: "Invalid transaction data", 
+          errors: error.errors 
+        });
+      } else {
+        res.status(400).json({ message: "Invalid transaction data" });
+      }
     }
   });
 
   // Create multiple transactions (bulk upload)
   app.post("/api/transactions/bulk", async (req, res) => {
     try {
+      console.log("Received bulk upload data:", JSON.stringify(req.body, null, 2));
       const transactions = z.array(insertTransactionSchema).parse(req.body);
       const created = await storage.createTransactions(transactions);
       res.status(201).json(created);
     } catch (error) {
-      res.status(400).json({ message: "Invalid transaction data" });
+      console.error("Bulk upload validation error:", error);
+      if (error instanceof ZodError) {
+        res.status(400).json({ 
+          message: "Invalid transaction data", 
+          errors: error.errors 
+        });
+      } else {
+        res.status(400).json({ message: "Invalid transaction data" });
+      }
     }
   });
 

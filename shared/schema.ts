@@ -27,9 +27,13 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
 });
 
-export const insertTransactionSchema = createInsertSchema(transactions).omit({
-  id: true,
-  createdAt: true,
+export const insertTransactionSchema = z.object({
+  date: z.string().transform((str) => new Date(str)),
+  description: z.string(),
+  amount: z.string(),
+  category: z.string(),
+  type: z.enum(["income", "expense"]),
+  userId: z.string().nullable().optional(),
 });
 
 export const insertCategorySchema = createInsertSchema(categories).omit({

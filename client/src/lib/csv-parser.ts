@@ -89,7 +89,7 @@ function parseRow(row: CSVRow): InsertTransaction | null {
     amount: absoluteAmount,
     category: mapCategory(category, type),
     type: type,
-    userId: undefined
+    userId: null
   };
 }
 

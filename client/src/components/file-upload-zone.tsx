@@ -74,6 +74,8 @@ export default function FileUploadZone() {
         throw new Error("No valid transactions found in file");
       }
 
+      console.log("Parsed transactions:", transactions);
+
       // Upload to server
       await uploadMutation.mutateAsync(transactions);
 
