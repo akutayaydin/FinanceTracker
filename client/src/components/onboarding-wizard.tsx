@@ -48,18 +48,23 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
   const completeOnboardingMutation = useMutation({
     mutationFn: () => apiRequest("POST", "/api/user/onboarding-complete"),
     onSuccess: () => {
+      console.log('Onboarding completed successfully');
       // Force cache refresh and update
       queryClient.setQueryData(["/api/auth/user"], (oldData: any) => ({
         ...oldData,
         onboardingCompleted: true
       }));
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      // Close the wizard
       onComplete();
     },
     onError: (error) => {
       console.error('Failed to complete onboarding:', error);
-      // Still close wizard even if backend fails
+      // Still close wizard and redirect even if backend fails
       onComplete();
+      setTimeout(() => {
+        window.location.href = '/dashboard';
+      }, 100);
     }
   });
 
@@ -150,7 +155,11 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
     if (currentStep < steps.length - 1) {
       setCurrentStep(currentStep + 1);
     } else {
+      // Complete Setup button - mark onboarding as complete and redirect
       completeOnboardingMutation.mutate();
+      setTimeout(() => {
+        window.location.href = '/dashboard';
+      }, 500);
     }
   };
 
@@ -161,7 +170,11 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
   };
 
   const handleSkip = () => {
+    // Skip Setup button - mark onboarding as complete and redirect
     completeOnboardingMutation.mutate();
+    setTimeout(() => {
+      window.location.href = '/dashboard';
+    }, 500);
   };
 
   const renderStepContent = () => {
@@ -552,7 +565,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
             
             <Button
               onClick={handleNext}
-              disabled={!canProceed() && !currentStepData.optional}
+              disabled={!canProceed() && !currentStepData.optional && currentStep !== steps.length - 1}
               className="flex items-center"
             >
               {currentStep === steps.length - 1 ? 'Complete Setup' : 'Next'}
