@@ -17,6 +17,8 @@ export default function UploadPage() {
     queryKey: ["/api/transactions"],
     staleTime: 0, // Always refetch for fresh data
     gcTime: 0, // Don't cache old data
+    refetchOnMount: true, // Always refetch when component mounts
+    refetchOnWindowFocus: true, // Refetch when window gains focus
   });
 
   const hasData = (transactions as any[]).length > 0;

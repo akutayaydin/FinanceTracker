@@ -27,27 +27,17 @@ export default function FileUploadZone() {
       return response.json();
     },
     onSuccess: async (data) => {
-      // Force refresh of all transaction-related queries with proper await
-      await queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
-      await queryClient.invalidateQueries({ queryKey: ["/api/analytics/summary"] });
-      await queryClient.invalidateQueries({ queryKey: ["/api/analytics/categories"] });
-      await queryClient.invalidateQueries({ queryKey: ["/api/categories"] });
-      
-      // Also refetch immediately to ensure UI updates
-      await queryClient.refetchQueries({ queryKey: ["/api/transactions"] });
-      
       console.log("Upload successful, uploaded transactions:", data?.length || 0);
-      console.log("🔄 All caches invalidated and data refreshed");
       
       toast({
         title: "Upload Complete!",
-        description: `${data?.length || 0} transactions uploaded successfully! Switch to the Preview tab to view your imported data.`,
+        description: `${data?.length || 0} transactions uploaded successfully! The page will refresh to show your data.`,
       });
       
-      // Force a hard refresh of the page data after a brief delay
+      // Immediate hard refresh to bypass all caching
       setTimeout(() => {
         window.location.reload();
-      }, 1500);
+      }, 500);
     },
     onError: () => {
       toast({
