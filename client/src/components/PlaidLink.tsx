@@ -87,21 +87,16 @@ export function PlaidLink({ onSuccess, variant = "default", size = "default", cl
 
   // Auto-open Link when token is ready
   useEffect(() => {
-    console.log('PlaidLink state:', { shouldOpenLink, linkToken: !!linkToken, ready });
     if (shouldOpenLink && linkToken && ready) {
-      console.log('Opening Plaid Link...');
       setShouldOpenLink(false);
       open();
     }
   }, [shouldOpenLink, linkToken, ready, open]);
 
   const handleClick = () => {
-    console.log('PlaidLink clicked:', { linkToken: !!linkToken, ready, isPending: createLinkTokenMutation.isPending });
     if (linkToken && ready) {
-      console.log('Opening Plaid Link directly...');
       open();
     } else if (!createLinkTokenMutation.isPending) {
-      console.log('Creating link token...');
       createLinkTokenMutation.mutate();
     }
   };

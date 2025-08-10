@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { PlaidLink } from "@/components/PlaidLink";
-import { PlusCircle, RefreshCw, Building, CreditCard, Banknote, TrendingUp, AlertCircle, Link } from "lucide-react";
+import { PlusCircle, RefreshCw, Building, CreditCard, Banknote, TrendingUp, AlertCircle, Link, Download } from "lucide-react";
 import type { Account, Institution } from "@shared/schema";
 
 export function AccountsPage() {
@@ -65,14 +65,44 @@ export function AccountsPage() {
 
   const syncAccountMutation = useMutation({
     mutationFn: async (accountId: string) => {
-      return apiRequest("POST", `/api/accounts/${accountId}/sync`);
+      const response = await apiRequest("POST", `/api/accounts/${accountId}/sync`);
+      return response.json();
     },
     onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
       toast({
-        title: data.success ? "Sync Successful" : "Sync Failed",
-        description: data.message,
-        variant: data.success ? "default" : "destructive",
+        title: "Account Synced",
+        description: `Updated ${data.newTransactions || 0} transactions`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Sync Failed",
+        description: error.message || "Failed to sync account",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const syncAllMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/accounts/sync-all");
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+      toast({
+        title: "All Accounts Synced",
+        description: `Updated ${data.syncedAccounts} connected accounts`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Sync Failed", 
+        description: error.message || "Failed to sync accounts",
+        variant: "destructive",
       });
     },
   });
@@ -150,6 +180,25 @@ export function AccountsPage() {
               });
             }}
           />
+          
+          <Button 
+            onClick={() => syncAllMutation.mutate()}
+            disabled={syncAllMutation.isPending}
+            variant="outline"
+            className="border-blue-200 hover:bg-blue-50"
+          >
+            {syncAllMutation.isPending ? (
+              <>
+                <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                Syncing...
+              </>
+            ) : (
+              <>
+                <Download className="mr-2 h-4 w-4" />
+                Sync All
+              </>
+            )}
+          </Button>
           
           <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
             <DialogTrigger asChild>

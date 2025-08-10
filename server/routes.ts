@@ -375,9 +375,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const result = await storage.syncAccount(id);
       res.json(result);
     } catch (error) {
+      console.error('Account sync error:', error);
       res.status(500).json({ 
         success: false, 
         message: "Failed to sync account" 
+      });
+    }
+  });
+
+  // Sync all connected accounts
+  app.post("/api/accounts/sync-all", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as any)?.claims?.sub || (req.session as any)?.userId;
+      const accounts = await storage.getAccounts(userId);
+      const plaidAccounts = accounts.filter(acc => acc.connectionSource === 'plaid' && acc.accessToken);
+      
+      const syncResults = [];
+      for (const account of plaidAccounts) {
+        try {
+          const result = await storage.syncAccount(account.id);
+          syncResults.push({ accountId: account.id, success: true, result });
+        } catch (error) {
+          console.error(`Failed to sync account ${account.id}:`, error);
+          syncResults.push({ accountId: account.id, success: false, error: (error as Error).message });
+        }
+      }
+      
+      res.json({ 
+        success: true, 
+        syncedAccounts: syncResults.length,
+        results: syncResults 
+      });
+    } catch (error) {
+      console.error('Bulk sync error:', error);
+      res.status(500).json({ 
+        success: false, 
+        message: "Failed to sync accounts" 
       });
     }
   });
