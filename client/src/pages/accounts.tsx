@@ -35,7 +35,7 @@ export function AccountsPage() {
 
   const addAccountMutation = useMutation({
     mutationFn: async (account: any) => {
-      return apiRequest("/api/accounts", "POST", account);
+      return apiRequest("POST", "/api/accounts", account);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
@@ -64,7 +64,7 @@ export function AccountsPage() {
 
   const syncAccountMutation = useMutation({
     mutationFn: async (accountId: string) => {
-      return apiRequest(`/api/accounts/${accountId}/sync`, "POST");
+      return apiRequest("POST", `/api/accounts/${accountId}/sync`);
     },
     onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
