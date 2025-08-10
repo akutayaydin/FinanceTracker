@@ -120,7 +120,26 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 
   const currentStepData = steps[currentStep];
   const progress = ((currentStep + 1) / steps.length) * 100;
-  const canProceed = currentStepData.completed || currentStepData.optional;
+  const canProceed = () => {
+    const stepId = currentStepData.id;
+    
+    switch (stepId) {
+      case "welcome":
+        return true;
+      case "connect-accounts":
+        return accounts.length > 0 || currentStepData.optional;
+      case "upload-data":
+        return transactions.length > 0 || currentStepData.optional;
+      case "smart-categorize":
+        return true; // Can always categorize (or skip)
+      case "create-budget":
+        return true; // Budget wizard handles its own completion
+      case "explore-dashboard":
+        return true;
+      default:
+        return false;
+    }
+  };
 
   const handleNext = () => {
     if (currentStep < steps.length - 1) {
@@ -409,7 +428,9 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
             
             <div className="space-y-4 max-w-md mx-auto">
               <Button 
-                onClick={() => window.location.href = '/dashboard'}
+                onClick={() => {
+                  completeOnboardingMutation.mutate();
+                }}
                 className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white py-4 text-lg font-semibold shadow-lg"
               >
                 <BarChart3 className="w-6 h-6 mr-3" />
@@ -521,7 +542,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
             
             <Button
               onClick={handleNext}
-              disabled={!canProceed && !currentStepData.optional}
+              disabled={!canProceed() && !currentStepData.optional}
               className="flex items-center"
             >
               {currentStep === steps.length - 1 ? 'Complete Setup' : 'Next'}
