@@ -247,29 +247,30 @@ export default function MobileOptimizedDeepAnalytics({ className }: MobileOptimi
   }
 
   return (
-    <div className={`space-y-4 p-4 max-w-6xl mx-auto ${className}`}>
-      {/* Header with Controls */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <Brain className="h-6 w-6" />
-            Deep Analytics
-          </h2>
-          <p className="text-gray-600">AI-powered insights into your financial patterns</p>
+    <div className={`max-w-7xl mx-auto ${className}`}>
+      <div className="space-y-6 p-4 sm:p-6">
+        {/* Header with Controls */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+              <Brain className="h-6 w-6" />
+              Deep Analytics
+            </h2>
+            <p className="text-gray-600">AI-powered insights into your financial patterns</p>
+          </div>
+          <div className="flex gap-2">
+            <Select value={timeRange} onValueChange={(value: '3m' | '6m' | '12m') => setTimeRange(value)}>
+              <SelectTrigger className="w-32">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="3m">3 Months</SelectItem>
+                <SelectItem value="6m">6 Months</SelectItem>
+                <SelectItem value="12m">12 Months</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <Select value={timeRange} onValueChange={(value: '3m' | '6m' | '12m') => setTimeRange(value)}>
-            <SelectTrigger className="w-32">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="3m">3 Months</SelectItem>
-              <SelectItem value="6m">6 Months</SelectItem>
-              <SelectItem value="12m">12 Months</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
 
       {/* Key Metrics Overview */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -351,7 +352,7 @@ export default function MobileOptimizedDeepAnalytics({ className }: MobileOptimi
       )}
 
       {/* Analytics Tabs */}
-      <Tabs value={activeView} onValueChange={(value: 'trends' | 'patterns' | 'insights') => setActiveView(value)}>
+      <Tabs value={activeView} onValueChange={setActiveView}>
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="trends">Trends</TabsTrigger>
           <TabsTrigger value="patterns">Patterns</TabsTrigger>
@@ -359,15 +360,59 @@ export default function MobileOptimizedDeepAnalytics({ className }: MobileOptimi
         </TabsList>
 
         <TabsContent value="trends" className="space-y-4">
+          {/* TERTIARY CHART: Account Balance History */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <TrendingUp className="h-5 w-5" />
-                Monthly Cash Flow Trends
+                Cash Flow Analysis ({timeRange.toUpperCase()})
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="h-80">
+              <div className="h-64 sm:h-80">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={monthlyTrends}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="month" />
+                    <YAxis tickFormatter={(value) => formatCurrency(value)} />
+                    <Tooltip formatter={(value) => formatCurrency(value as number)} />
+                    <Line 
+                      type="monotone" 
+                      dataKey="income" 
+                      stroke="#10B981" 
+                      strokeWidth={3}
+                      name="Income"
+                    />
+                    <Line 
+                      type="monotone" 
+                      dataKey="expenses" 
+                      stroke="#EF4444" 
+                      strokeWidth={3}
+                      name="Expenses"
+                    />
+                    <Line 
+                      type="monotone" 
+                      dataKey="net" 
+                      stroke="#3B82F6" 
+                      strokeWidth={4}
+                      name="Net Cash Flow"
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Account Balance Trends - New tertiary chart */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BarChart3 className="h-5 w-5" />
+                Account Balance History
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={monthlyTrends}>
                     <CartesianGrid strokeDasharray="3 3" />
@@ -376,28 +421,11 @@ export default function MobileOptimizedDeepAnalytics({ className }: MobileOptimi
                     <Tooltip formatter={(value) => formatCurrency(value as number)} />
                     <Area 
                       type="monotone" 
-                      dataKey="income" 
-                      stackId="1"
-                      stroke="#10B981" 
-                      fill="#10B981"
-                      fillOpacity={0.6}
-                      name="Income"
-                    />
-                    <Area 
-                      type="monotone" 
-                      dataKey="expenses" 
-                      stackId="2"
-                      stroke="#EF4444" 
-                      fill="#EF4444"
-                      fillOpacity={0.6}
-                      name="Expenses"
-                    />
-                    <Line 
-                      type="monotone" 
                       dataKey="net" 
                       stroke="#3B82F6" 
-                      strokeWidth={3}
-                      name="Net"
+                      fill="#3B82F6"
+                      fillOpacity={0.3}
+                      name="Net Worth Change"
                     />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -505,6 +533,7 @@ export default function MobileOptimizedDeepAnalytics({ className }: MobileOptimi
           </Card>
         </TabsContent>
       </Tabs>
+      </div>
     </div>
   );
 }
