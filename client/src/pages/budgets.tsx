@@ -264,6 +264,21 @@ export default function BudgetsPage() {
 
       <BudgetOverviewCards />
 
+      {/* Show prominent call-to-action if no budgets exist */}
+      {(budgets as Budget[]).length === 0 && (
+        <div className="bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl p-8 text-white mb-6">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+              <Plus className="h-6 w-6" />
+            </div>
+            <div>
+              <h2 className="text-2xl font-bold">Create Your First Budget</h2>
+              <p className="text-blue-100">Take control of your spending by setting monthly limits</p>
+            </div>
+          </div>
+        </div>
+      )}
+
       <Tabs defaultValue="overview" className="space-y-6">
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="overview" className="flex items-center gap-2">
@@ -374,18 +389,6 @@ export default function BudgetsPage() {
         </TabsContent>
 
         <TabsContent value="manage" className="space-y-6">
-          {/* Main action card - very prominent */}
-          <div className="bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl p-8 text-white">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-                <Plus className="h-6 w-6" />
-              </div>
-              <div>
-                <h2 className="text-2xl font-bold">Create Your First Budget</h2>
-                <p className="text-blue-100">Take control of your spending by setting monthly limits</p>
-              </div>
-            </div>
-          </div>
 
           {/* Create new budget form */}
           <Card className="border-2 border-blue-200">
