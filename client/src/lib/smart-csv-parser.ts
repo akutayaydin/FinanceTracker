@@ -37,7 +37,9 @@ export function parseSmartCSV(csvText: string): SmartTransaction[] {
   const mapping = detectColumns(headers);
   console.log("🎯 Column mapping:", mapping);
 
-  if (!mapping.date || !mapping.description || (!mapping.amount && (!mapping.debit || !mapping.credit))) {
+  console.log("📋 Column mapping result:", mapping);
+  
+  if (mapping.date === -1 || mapping.description === -1 || (mapping.amount === -1 && ((mapping.debit || -1) === -1 || (mapping.credit || -1) === -1))) {
     throw new Error(`Unable to detect required columns. Found headers: ${headers.join(', ')}`);
   }
 
@@ -150,6 +152,10 @@ function detectColumns(headers: string[]): ColumnMapping {
     
     mapping.debit = findBestMatch(headers, debitPatterns);
     mapping.credit = findBestMatch(headers, creditPatterns);
+  } else {
+    // Set defaults to avoid undefined
+    mapping.debit = -1;
+    mapping.credit = -1;
   }
 
   // Optional columns
