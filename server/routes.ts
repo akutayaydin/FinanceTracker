@@ -253,7 +253,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Mark onboarding as completed
   app.post("/api/user/onboarding-complete", isAuthenticated, async (req, res) => {
     try {
-      const userId = (req.session as any).userId;
+      const userId = (req.user as any)?.claims?.sub || (req.user as any)?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "User ID not found" });
+      }
       await storage.updateUserOnboarding(userId, true);
       res.json({ success: true });
     } catch (error) {

@@ -49,6 +49,11 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       onComplete();
+    },
+    onError: (error) => {
+      console.error('Failed to complete onboarding:', error);
+      // Still close wizard even if backend fails
+      onComplete();
     }
   });
 
@@ -215,7 +220,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
               </p>
             </div>
             
-            {false ? (
+            {transactions.length > 0 ? (
               <div className="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
                 <CheckCircle className="w-12 h-12 text-green-600 mx-auto mb-3" />
                 <h4 className="font-semibold text-green-900 mb-2">Perfect! You have {transactions.length} transactions</h4>
