@@ -48,6 +48,11 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
   const completeOnboardingMutation = useMutation({
     mutationFn: () => apiRequest("POST", "/api/user/onboarding-complete"),
     onSuccess: () => {
+      // Force cache refresh and update
+      queryClient.setQueryData(["/api/auth/user"], (oldData: any) => ({
+        ...oldData,
+        onboardingCompleted: true
+      }));
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       onComplete();
     },
@@ -429,7 +434,12 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
             <div className="space-y-4 max-w-md mx-auto">
               <Button 
                 onClick={() => {
+                  // Mark onboarding complete and redirect to dashboard
                   completeOnboardingMutation.mutate();
+                  // Force immediate redirect
+                  setTimeout(() => {
+                    window.location.href = '/dashboard';
+                  }, 500);
                 }}
                 className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white py-4 text-lg font-semibold shadow-lg"
               >
