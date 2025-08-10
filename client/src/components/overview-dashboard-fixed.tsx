@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { calculateProfitLoss, formatCurrency } from "@/lib/financial-utils";
-import { defaultCategories } from "@/lib/transaction-classifier";
+import { formatCurrency } from "@/lib/financial-utils";
+import { calculateProfitLoss, defaultCategories } from "@/lib/transaction-classifier";
 import {
   DollarSign,
   ArrowUpRight,
