@@ -41,6 +41,7 @@ export function getSession() {
       secure: false, // Set to false for development
       maxAge: sessionTtl,
       sameSite: 'lax',
+      domain: undefined, // Allow session across subdomains
     },
   });
 }
@@ -148,30 +149,51 @@ export async function setupAuth(app: Express) {
 }
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
-  const user = req.user as any;
-
-  if (!req.isAuthenticated() || !user.expires_at) {
-    return res.status(401).json({ message: "Unauthorized" });
-  }
-
-  const now = Math.floor(Date.now() / 1000);
-  if (now <= user.expires_at) {
-    return next();
-  }
-
-  const refreshToken = user.refresh_token;
-  if (!refreshToken) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
-  }
-
   try {
-    const config = await getOidcConfig();
-    const tokenResponse = await client.refreshTokenGrant(config, refreshToken);
-    updateUserSession(user, tokenResponse);
-    return next();
+    const user = req.user as any;
+
+    // First check basic authentication
+    if (!req.isAuthenticated() || !user) {
+      console.log("Authentication failed: No authenticated user");
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    // Check if user has valid claims or ID
+    if (!user.claims?.sub && !user.id) {
+      console.log("Authentication failed: No user ID or claims");
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    // If no expiration time, consider it valid (basic session)
+    if (!user.expires_at) {
+      return next();
+    }
+
+    // Check token expiration
+    const now = Math.floor(Date.now() / 1000);
+    if (now <= user.expires_at) {
+      return next();
+    }
+
+    // Try to refresh token if expired
+    const refreshToken = user.refresh_token;
+    if (!refreshToken) {
+      console.log("Authentication failed: Token expired and no refresh token");
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    try {
+      const config = await getOidcConfig();
+      const tokenResponse = await client.refreshTokenGrant(config, refreshToken);
+      updateUserSession(user, tokenResponse);
+      console.log("Token refreshed successfully");
+      return next();
+    } catch (refreshError) {
+      console.error("Token refresh failed:", refreshError);
+      return res.status(401).json({ message: "Unauthorized" });
+    }
   } catch (error) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
+    console.error("Authentication middleware error:", error);
+    return res.status(401).json({ message: "Unauthorized" });
   }
 };

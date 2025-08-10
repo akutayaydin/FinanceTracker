@@ -9,18 +9,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication
   await setupAuth(app);
 
+  // Debug endpoint for authentication troubleshooting
+  app.get('/api/auth/debug', async (req: any, res) => {
+    res.json({
+      isAuthenticated: req.isAuthenticated(),
+      hasUser: !!req.user,
+      sessionID: req.sessionID,
+      userAgent: req.get('User-Agent'),
+      host: req.get('Host'),
+      origin: req.get('Origin'),
+      referer: req.get('Referer'),
+      cookies: req.headers.cookie ? 'present' : 'missing',
+      session: {
+        exists: !!req.session,
+        passport: req.session?.passport ? 'present' : 'missing'
+      }
+    });
+  });
+
   // Auth routes
   app.get('/api/auth/user', async (req: any, res) => {
     try {
       if (!req.isAuthenticated() || !req.user) {
+        console.log("User auth check failed: Not authenticated or no user");
         return res.status(401).json({ message: "Unauthorized" });
       }
 
-      // First try to get user from session
+      console.log("User session data:", {
+        hasUser: !!req.user,
+        userId: req.user.id,
+        hasClaimsub: !!req.user.claims?.sub,
+        userKeys: Object.keys(req.user || {})
+      });
+
+      // First try to get user from session ID
       if (req.user.id) {
         const user = await storage.getUser(req.user.id);
         if (user) {
-          return res.json(user);
+          console.log("Found user by session ID:", user.id);
+          return res.json({
+            id: user.id,
+            email: user.email,
+            name: user.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : undefined,
+            username: user.username,
+            avatar: user.profileImageUrl
+          });
         }
       }
 
@@ -29,10 +62,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const userId = req.user.claims.sub;
         const user = await storage.getUser(userId);
         if (user) {
-          return res.json(user);
+          console.log("Found user by claims sub:", user.id);
+          return res.json({
+            id: user.id,
+            email: user.email,
+            name: user.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : undefined,
+            username: user.username,
+            avatar: user.profileImageUrl
+          });
         }
       }
       
+      console.log("User not found in database");
       return res.status(404).json({ message: "User not found" });
     } catch (error) {
       console.error("Error fetching user:", error);
