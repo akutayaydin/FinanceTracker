@@ -513,7 +513,7 @@ function HousingStep({ onComplete, initialData }: any) {
             rentOrMortgage: parseFloat(rentOrMortgage || "0"), 
             utilities: utilities ? parseFloat(utilities) : undefined 
           })}
-          disabled={!rentOrMortgage}
+          disabled={!rentOrMortgage || rentOrMortgage === ""}
           className="w-full"
         >
           Continue
