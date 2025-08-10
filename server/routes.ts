@@ -198,13 +198,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let updatedCount = 0;
       
       for (const transaction of transactions) {
+        // Use rawAmount for categorization logic as it preserves the sign
+        const amountForCategorization = transaction.rawAmount ? 
+          parseFloat(transaction.rawAmount) : 
+          (transaction.type === 'expense' ? -Math.abs(parseFloat(transaction.amount)) : parseFloat(transaction.amount));
+          
         const categorization = categorizer.categorize(
           transaction.description,
-          parseFloat(transaction.amount),
+          amountForCategorization,
           transaction.merchant || undefined
         );
 
-        console.log(`Analyzing transaction: "${transaction.description}" | Current: "${transaction.category}" | Suggested: "${categorization.category}" | Confidence: ${categorization.confidence}`);
+        console.log(`Analyzing transaction: "${transaction.description}" | Current: "${transaction.category}" | Suggested: "${categorization.category}" | Confidence: ${categorization.confidence} | Type: ${categorization.type}`);
 
         // Update if:
         // 1. Transaction has no category or generic category, OR

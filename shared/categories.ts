@@ -95,7 +95,7 @@ export const CATEGORY_TAXONOMY: CategoryTaxonomy[] = [
     rules: [
       {
         category: 'Dining',
-        keywords: ['restaurant', 'cafe', 'coffee', 'starbucks', 'mcdonald', 'burger', 'pizza', 'food', 'dining', 'kfc', 'subway', 'taco bell', 'chipotle'],
+        keywords: ['restaurant', 'cafe', 'coffee', 'starbucks', 'mcdonald', 'burger', 'pizza', 'food', 'dining', 'kfc', 'subway', 'taco', 'chipotle', 'wendys', 'dunkin'],
         priority: 8
       }
     ]
@@ -343,6 +343,10 @@ export class TransactionCategorizer {
         totalChecks++;
         if (searchText.includes(keyword.toLowerCase())) {
           matches++;
+          // Debug logging for McDonald's specifically
+          if (description.toLowerCase().includes('mcdonald')) {
+            console.log(`🍔 McDonald's match found: "${keyword}" in "${searchText}" for category "${rule.category}"`);
+          }
         }
       }
 
@@ -372,13 +376,30 @@ export class TransactionCategorizer {
       }
     }
 
-    // Default categorization - don't assume income based on positive amount
-    // Most transactions in personal finance are expenses
-    if (amount > 1000) { // Large positive amounts might be income
+    // Default categorization based on amount and context
+    if (amount > 0) {
+      // For positive amounts, check if it looks like a refund or transfer first
+      if (searchText.includes('refund') || searchText.includes('return') || 
+          searchText.includes('credit') || searchText.includes('cashback')) {
+        return {
+          category: 'Refund',
+          confidence: 0.3,
+          type: 'ADJUSTMENT'
+        };
+      }
+      // Large positive amounts are more likely income
+      if (amount > 1000) {
+        return {
+          category: 'Other Income', 
+          confidence: 0.1,
+          type: 'INCOME'
+        };
+      }
+      // Small positive amounts are likely expenses (merchant names, etc.)
       return {
-        category: 'Other Income',
+        category: 'Other',
         confidence: 0.1,
-        type: 'INCOME'
+        type: 'EXPENSE'
       };
     } else {
       return {
