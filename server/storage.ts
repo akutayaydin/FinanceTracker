@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Transaction, type InsertTransaction, type Category, type InsertCategory, type TransactionFilters } from "@shared/schema";
+import { type User, type InsertUser, type Transaction, type InsertTransaction, type Category, type InsertCategory, type Budget, type InsertBudget, type Goal, type InsertGoal, type TransactionFilters } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -19,6 +19,20 @@ export interface IStorage {
   getCategories(): Promise<Category[]>;
   createCategory(category: InsertCategory): Promise<Category>;
 
+  // Budget methods
+  getBudgets(userId?: string): Promise<Budget[]>;
+  getBudget(id: string): Promise<Budget | undefined>;
+  createBudget(budget: InsertBudget): Promise<Budget>;
+  updateBudget(id: string, budget: Partial<InsertBudget>): Promise<Budget | undefined>;
+  deleteBudget(id: string): Promise<boolean>;
+
+  // Goal methods
+  getGoals(userId?: string): Promise<Goal[]>;
+  getGoal(id: string): Promise<Goal | undefined>;
+  createGoal(goal: InsertGoal): Promise<Goal>;
+  updateGoal(id: string, goal: Partial<InsertGoal>): Promise<Goal | undefined>;
+  deleteGoal(id: string): Promise<boolean>;
+
   // Analytics methods
   getFinancialSummary(userId?: string, startDate?: Date, endDate?: Date): Promise<{
     totalIncome: number;
@@ -38,11 +52,15 @@ export class MemStorage implements IStorage {
   private users: Map<string, User>;
   private transactions: Map<string, Transaction>;
   private categories: Map<string, Category>;
+  private budgets: Map<string, Budget>;
+  private goals: Map<string, Goal>;
 
   constructor() {
     this.users = new Map();
     this.transactions = new Map();
     this.categories = new Map();
+    this.budgets = new Map();
+    this.goals = new Map();
     this.initializeDefaultCategories();
   }
 
@@ -128,6 +146,7 @@ export class MemStorage implements IStorage {
       ...transaction,
       id,
       userId: transaction.userId || null,
+      merchant: transaction.merchant || null,
       createdAt: new Date(),
     };
     this.transactions.set(id, newTransaction);
@@ -219,6 +238,84 @@ export class MemStorage implements IStorage {
       category,
       ...data,
     }));
+  }
+
+  // Budget methods
+  async getBudgets(userId?: string): Promise<Budget[]> {
+    let budgets = Array.from(this.budgets.values());
+    if (userId) {
+      budgets = budgets.filter(b => b.userId === userId);
+    }
+    return budgets.sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  async getBudget(id: string): Promise<Budget | undefined> {
+    return this.budgets.get(id);
+  }
+
+  async createBudget(budget: InsertBudget): Promise<Budget> {
+    const id = randomUUID();
+    const newBudget: Budget = {
+      ...budget,
+      id,
+      userId: budget.userId || null,
+      spent: budget.spent || "0",
+      createdAt: new Date(),
+    };
+    this.budgets.set(id, newBudget);
+    return newBudget;
+  }
+
+  async updateBudget(id: string, budget: Partial<InsertBudget>): Promise<Budget | undefined> {
+    const existing = this.budgets.get(id);
+    if (!existing) return undefined;
+
+    const updated: Budget = { ...existing, ...budget };
+    this.budgets.set(id, updated);
+    return updated;
+  }
+
+  async deleteBudget(id: string): Promise<boolean> {
+    return this.budgets.delete(id);
+  }
+
+  // Goal methods
+  async getGoals(userId?: string): Promise<Goal[]> {
+    let goals = Array.from(this.goals.values());
+    if (userId) {
+      goals = goals.filter(g => g.userId === userId);
+    }
+    return goals.sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  async getGoal(id: string): Promise<Goal | undefined> {
+    return this.goals.get(id);
+  }
+
+  async createGoal(goal: InsertGoal): Promise<Goal> {
+    const id = randomUUID();
+    const newGoal: Goal = {
+      ...goal,
+      id,
+      userId: goal.userId || null,
+      saved: goal.saved || "0",
+      createdAt: new Date(),
+    };
+    this.goals.set(id, newGoal);
+    return newGoal;
+  }
+
+  async updateGoal(id: string, goal: Partial<InsertGoal>): Promise<Goal | undefined> {
+    const existing = this.goals.get(id);
+    if (!existing) return undefined;
+
+    const updated: Goal = { ...existing, ...goal };
+    this.goals.set(id, updated);
+    return updated;
+  }
+
+  async deleteGoal(id: string): Promise<boolean> {
+    return this.goals.delete(id);
   }
 }
 

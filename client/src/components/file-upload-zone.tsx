@@ -4,7 +4,7 @@ import { CloudUpload, FileText, X, CheckCircle } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { parseCSVData } from "@/lib/csv-parser";
+import { parseAdvancedCSV } from "@/lib/advanced-csv-parser";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
@@ -68,7 +68,7 @@ export default function FileUploadZone() {
       ));
 
       // Parse the file
-      const transactions = await parseCSVData(file);
+      const transactions = await parseAdvancedCSV(file);
       
       if (transactions.length === 0) {
         throw new Error("No valid transactions found in file");

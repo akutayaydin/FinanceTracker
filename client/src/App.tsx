@@ -7,6 +7,8 @@ import NotFound from "@/pages/not-found";
 import Upload from "@/pages/upload";
 import Dashboard from "@/pages/dashboard";
 import Transactions from "@/pages/transactions";
+import Budgets from "@/pages/budgets";
+import Goals from "@/pages/goals";
 import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
 import Sidebar from "@/components/sidebar";
@@ -21,6 +23,8 @@ function Router() {
           <Route path="/upload" component={Upload} />
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/transactions" component={Transactions} />
+          <Route path="/budgets" component={Budgets} />
+          <Route path="/goals" component={Goals} />
           <Route path="/reports" component={Reports} />
           <Route path="/settings" component={Settings} />
           <Route component={NotFound} />

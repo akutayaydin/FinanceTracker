@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertTransactionSchema, transactionFiltersSchema } from "@shared/schema";
+import { insertTransactionSchema, insertBudgetSchema, insertGoalSchema, transactionFiltersSchema } from "@shared/schema";
 import { z, ZodError } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -123,6 +123,122 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(categories);
     } catch (error) {
       res.status(500).json({ message: "Failed to get categories" });
+    }
+  });
+
+  // Budget routes
+  app.get("/api/budgets", async (req, res) => {
+    try {
+      const budgets = await storage.getBudgets();
+      res.json(budgets);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get budgets" });
+    }
+  });
+
+  app.post("/api/budgets", async (req, res) => {
+    try {
+      const budget = insertBudgetSchema.parse(req.body);
+      const created = await storage.createBudget(budget);
+      res.status(201).json(created);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        res.status(400).json({ 
+          message: "Invalid budget data", 
+          errors: error.errors 
+        });
+      } else {
+        res.status(400).json({ message: "Invalid budget data" });
+      }
+    }
+  });
+
+  app.patch("/api/budgets/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = insertBudgetSchema.partial().parse(req.body);
+      const updated = await storage.updateBudget(id, updates);
+      
+      if (!updated) {
+        return res.status(404).json({ message: "Budget not found" });
+      }
+      
+      res.json(updated);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid budget data" });
+    }
+  });
+
+  app.delete("/api/budgets/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteBudget(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ message: "Budget not found" });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete budget" });
+    }
+  });
+
+  // Goal routes
+  app.get("/api/goals", async (req, res) => {
+    try {
+      const goals = await storage.getGoals();
+      res.json(goals);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get goals" });
+    }
+  });
+
+  app.post("/api/goals", async (req, res) => {
+    try {
+      const goal = insertGoalSchema.parse(req.body);
+      const created = await storage.createGoal(goal);
+      res.status(201).json(created);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        res.status(400).json({ 
+          message: "Invalid goal data", 
+          errors: error.errors 
+        });
+      } else {
+        res.status(400).json({ message: "Invalid goal data" });
+      }
+    }
+  });
+
+  app.patch("/api/goals/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = insertGoalSchema.partial().parse(req.body);
+      const updated = await storage.updateGoal(id, updates);
+      
+      if (!updated) {
+        return res.status(404).json({ message: "Goal not found" });
+      }
+      
+      res.json(updated);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid goal data" });
+    }
+  });
+
+  app.delete("/api/goals/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteGoal(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ message: "Goal not found" });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete goal" });
     }
   });
 
