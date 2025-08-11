@@ -2,8 +2,9 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertTransactionSchema, insertBudgetSchema, insertGoalSchema, transactionFiltersSchema, insertInstitutionSchema, insertAccountSchema } from "@shared/schema";
+import { insertTransactionSchema, insertBudgetSchema, insertGoalSchema, transactionFiltersSchema, insertInstitutionSchema, insertAccountSchema, transactions, budgets, accounts, adminCategories } from "@shared/schema";
 import { z, ZodError } from "zod";
+import { and, count, desc, eq, gte, ilike, lte, or, sql } from "drizzle-orm";
 import { db } from "./db";
 
 // Helper function to get consistent user ID from request (always use OAuth claims.sub)
@@ -1245,6 +1246,108 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error generating financial tips:", error);
       res.status(500).json({ error: "Failed to generate financial tips" });
+    }
+  });
+
+  // Financial health endpoint
+  app.get("/api/financial-health", isAuthenticated, async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: "User not authenticated" });
+      }
+
+      // Get user data
+      const userTransactions = await db
+        .select()
+        .from(transactions)
+        .where(eq(transactions.userId, userId))
+        .orderBy(desc(transactions.date));
+
+      const userBudgets = await db
+        .select()
+        .from(budgets)
+        .where(eq(budgets.userId, userId));
+
+      const userAccounts = await db
+        .select()
+        .from(accounts)
+        .where(eq(accounts.userId, userId));
+
+      // Calculate financial health metrics
+      const now = new Date();
+      const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const currentMonthTx = userTransactions.filter(tx => new Date(tx.date) >= currentMonthStart);
+
+      const currentIncome = currentMonthTx
+        .filter(tx => tx.type === 'income')
+        .reduce((sum, tx) => sum + Math.abs(parseFloat(tx.amount)), 0);
+
+      const currentExpenses = currentMonthTx
+        .filter(tx => tx.type === 'expense')
+        .reduce((sum, tx) => sum + Math.abs(parseFloat(tx.amount)), 0);
+
+      const netWorth = userAccounts.reduce((sum, account) => sum + parseFloat(account.balance || '0'), 0);
+      const cashFlow = currentIncome - currentExpenses;
+      const savingsRate = currentIncome > 0 ? (cashFlow / currentIncome) * 100 : 0;
+
+      // Emergency fund calculation
+      const monthlyExpenses = currentExpenses || 1000;
+      const emergencyFundMonths = monthlyExpenses > 0 ? netWorth / monthlyExpenses : 0;
+
+      // Budget compliance
+      const totalBudget = userBudgets.reduce((sum, budget) => sum + parseFloat(budget.limit || '0'), 0);
+      const budgetCompliance = totalBudget > 0 ? Math.max(0, Math.min(100, ((totalBudget - currentExpenses) / totalBudget) * 100)) : 100;
+
+      // Calculate individual scores
+      const cashFlowScore = cashFlow > 0 ? (cashFlow > currentIncome * 0.2 ? 100 : 70) : 20;
+      const savingsScore = savingsRate >= 20 ? 100 : savingsRate >= 10 ? 80 : savingsRate >= 5 ? 60 : 30;
+      const emergencyScore = emergencyFundMonths >= 6 ? 100 : emergencyFundMonths >= 3 ? 80 : emergencyFundMonths >= 1 ? 60 : 30;
+      const budgetScore = budgetCompliance >= 90 ? 100 : budgetCompliance >= 70 ? 80 : budgetCompliance >= 50 ? 60 : 30;
+
+      const overallScore = Math.round((cashFlowScore + savingsScore + emergencyScore + budgetScore) / 4);
+
+      // Determine grade
+      const grade = overallScore >= 90 ? 'A+' : 
+                   overallScore >= 80 ? 'A' : 
+                   overallScore >= 70 ? 'B' : 
+                   overallScore >= 60 ? 'C' : 
+                   overallScore >= 50 ? 'D' : 'F';
+
+      // Create detailed factors
+      const factors = [
+        {
+          name: 'Cash Flow',
+          status: cashFlow > 0 ? (cashFlow > currentIncome * 0.2 ? 'good' : 'warning') : 'critical',
+          message: cashFlow > 0 ? 
+            `Positive cash flow of $${cashFlow.toFixed(2)} this month` : 
+            `Negative cash flow of $${Math.abs(cashFlow).toFixed(2)} - review expenses`
+        },
+        {
+          name: 'Savings Rate',
+          status: savingsRate >= 20 ? 'good' : savingsRate >= 10 ? 'warning' : 'critical',
+          message: `Saving ${savingsRate.toFixed(1)}% of income${savingsRate < 20 ? ' - aim for 20%' : ''}`
+        },
+        {
+          name: 'Emergency Fund',
+          status: emergencyFundMonths >= 6 ? 'good' : emergencyFundMonths >= 3 ? 'warning' : 'critical',
+          message: `${emergencyFundMonths.toFixed(1)} months of expenses covered${emergencyFundMonths < 6 ? ' - build to 6 months' : ''}`
+        },
+        {
+          name: 'Budget Adherence',
+          status: budgetCompliance >= 90 ? 'good' : budgetCompliance >= 70 ? 'warning' : 'critical',
+          message: `${budgetCompliance.toFixed(1)}% budget compliance${budgetCompliance < 90 ? ' - track spending more closely' : ''}`
+        }
+      ];
+
+      res.json({
+        score: overallScore,
+        grade,
+        factors
+      });
+    } catch (error) {
+      console.error("Error calculating financial health:", error);
+      res.status(500).json({ error: "Failed to calculate financial health" });
     }
   });
 
