@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertTransactionSchema, insertBudgetSchema, insertGoalSchema, transactionFiltersSchema, insertInstitutionSchema, insertAccountSchema } from "@shared/schema";
 import { z, ZodError } from "zod";
+import { db } from "./db";
 
 // Helper function to get consistent user ID from request (always use OAuth claims.sub)
 function getUserId(req: any): string | null {

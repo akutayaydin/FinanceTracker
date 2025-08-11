@@ -74,7 +74,7 @@ export const userMerchantOverrides = pgTable("user_merchant_overrides", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull(),
   merchantName: text("merchant_name").notNull(),
-  parentCategoryId: varchar("parent_category_id").notNull(), // references admin_categories
+  adminCategoryId: varchar("admin_category_id").notNull(), // references admin_categories
   subcategoryName: text("subcategory_name"), // optional user-defined subcategory
   confidence: decimal("confidence", { precision: 3, scale: 2 }).default("1.00"), // 1.0 for user overrides
   createdAt: timestamp("created_at").defaultNow(),
