@@ -6,6 +6,9 @@ export const formatCurrency = (amount: number): string => {
 };
 
 export const formatDate = (date: Date): string => {
+  if (!date || isNaN(date.getTime())) {
+    return 'Invalid Date';
+  }
   return new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
     month: 'short',

@@ -295,7 +295,7 @@ export function FinancialHealthSnapshot() {
                 Financial Health Snapshot
               </CardTitle>
               <p className="text-sm text-gray-600">
-                Updated: {formatDate(new Date())} • Real-time analysis
+                Updated: {new Date().toLocaleDateString()} • Real-time analysis
               </p>
             </div>
           </div>
