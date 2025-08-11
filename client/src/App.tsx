@@ -24,7 +24,9 @@ import MobileTopNav from "@/components/mobile-top-nav";
 import { OnboardingWizard } from "@/components/onboarding-wizard";
 import { SetupReminderBanner } from "@/components/setup-reminder-banner";
 import AdminPanel from "@/pages/admin";
-import { lazy } from "react";
+import { lazy, Suspense } from "react";
+
+const AdminCategories = lazy(() => import("@/pages/admin-categories"));
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -84,7 +86,11 @@ function Router() {
             <Route path="/health" component={HealthPage} />
             <Route path="/settings" component={Settings} />
             <Route path="/admin" component={AdminPanel} />
-            <Route path="/admin/categories" component={lazy(() => import("@/pages/admin-categories"))} />
+            <Route path="/admin/categories">
+              <Suspense fallback={<div className="p-8 text-center">Loading...</div>}>
+                <AdminCategories />
+              </Suspense>
+            </Route>
             <Route component={NotFound} />
           </Switch>
         </div>
