@@ -30,6 +30,7 @@ import {
   Clock
 } from "lucide-react";
 import { SyncDigest } from "./sync-digest";
+import { TransactionReviewTray } from "./transaction-review-tray";
 import { formatCurrency, formatDate } from "@/lib/financial-utils";
 import { 
   LineChart,
@@ -74,6 +75,10 @@ export default function ProgressiveDisclosureOverview({ className }: Progressive
 
   const { data: budgets = [] } = useQuery<any[]>({
     queryKey: ["/api/budgets"],
+  });
+
+  const { data: reviewTransactions = [] } = useQuery({
+    queryKey: ["/api/transactions/review"],
   });
 
   // Calculate net worth
@@ -200,6 +205,9 @@ export default function ProgressiveDisclosureOverview({ className }: Progressive
     <div className={`max-w-7xl mx-auto ${className}`}>
       <ScrollArea className="h-[calc(100vh-120px)]">
         <div className="space-y-6 p-4 sm:p-6">
+          
+          {/* Transaction Review Tray - Only show if there are items to review */}
+          {reviewTransactions.length > 0 && <TransactionReviewTray />}
           
           {/* 1. NET WORTH & BALANCES - Priority A */}
           <div className="sticky top-0 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 z-10 pb-4">

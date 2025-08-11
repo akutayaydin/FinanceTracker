@@ -16,6 +16,7 @@ import {
   Calendar,
   Target,
   ChevronRight,
+  ChevronDown,
   X,
   Heart,
   Shield,
@@ -68,6 +69,7 @@ export default function FinancialTipsSidebar() {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
+  const [isClosed, setIsClosed] = useState(false); // New state for completely closing sidebar
   const [activeTab, setActiveTab] = useState<'daily' | 'weekly' | 'budget' | 'savings' | 'health' | 'review'>('daily');
 
   // Detect mobile device
@@ -191,6 +193,21 @@ export default function FinancialTipsSidebar() {
     );
   }
 
+  // If completely closed, show a small floating button to reopen
+  if (isClosed) {
+    return (
+      <div className="fixed right-4 top-20 z-40">
+        <Button
+          onClick={() => setIsClosed(false)}
+          className="w-12 h-12 rounded-full shadow-lg bg-blue-500 hover:bg-blue-600 text-white"
+          title="Open Financial Insights"
+        >
+          <PiggyBank className="h-5 w-5" />
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className={`fixed ${isMobile ? 'bottom-0 left-0 right-0' : 'right-4 top-20'} z-40`}>
       <Card className={`shadow-lg border border-gray-200 dark:border-gray-700 transition-all duration-300 ${
@@ -206,14 +223,26 @@ export default function FinancialTipsSidebar() {
               {isMobile && <Smartphone className="h-4 w-4 text-gray-400" />}
             </div>
             <div className="flex items-center gap-2">
+              {/* Close button */}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsClosed(true)}
+                className="h-6 w-6 p-0"
+                title="Close sidebar"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+              
               {isMobile && (
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => setIsMinimized(true)}
                   className="h-6 w-6 p-0"
+                  title="Minimize to bottom"
                 >
-                  <X className="h-4 w-4" />
+                  <ChevronDown className="h-4 w-4" />
                 </Button>
               )}
               {!isMobile && (
@@ -222,6 +251,7 @@ export default function FinancialTipsSidebar() {
                   size="sm"
                   onClick={() => setIsExpanded(!isExpanded)}
                   className="h-6 w-6 p-0"
+                  title={isExpanded ? "Shrink sidebar" : "Expand sidebar"}
                 >
                   <ChevronRight className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                 </Button>

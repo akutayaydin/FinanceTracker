@@ -31,7 +31,7 @@ export default function Dashboard() {
   return (
     <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 pt-16 md:pt-6">
       {/* Financial Tips Sidebar */}
-      {hasData && <FinancialTipsSidebar />}
+      <FinancialTipsSidebar />
       
       {/* Welcome Header */}
       <div className="space-y-2">
@@ -82,8 +82,6 @@ export default function Dashboard() {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
-          {hasData && <TransactionReviewTray />}
-          <FinancialHealthScore />
           <ProgressiveDisclosureOverview />
         </TabsContent>
 
