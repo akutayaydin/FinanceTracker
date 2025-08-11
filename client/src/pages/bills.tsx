@@ -36,6 +36,18 @@ export default function BillsPage() {
   const [activeTab, setActiveTab] = useState("overview");
   const [search, setSearch] = useState("");
 
+  // Helper function to get frequency color
+  const getFrequencyColor = (frequency: string) => {
+    switch (frequency.toLowerCase()) {
+      case 'monthly': return 'bg-blue-100 text-blue-800';
+      case 'yearly': 
+      case 'annual': return 'bg-purple-100 text-purple-800';
+      case 'weekly': return 'bg-green-100 text-green-800';
+      case 'quarterly': return 'bg-orange-100 text-orange-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
   const queryClient = useQueryClient();
 
   const { data: transactions = [], isLoading: transactionsLoading } = useQuery({
@@ -50,11 +62,27 @@ export default function BillsPage() {
   const detectSubscriptions = (): BillSubscription[] => {
     if (!Array.isArray(transactions)) return [];
 
+    // Look for recurring/bill-like transactions across all categories
     const subscriptionTransactions = transactions.filter((tx: any) => 
       tx.category === 'Subscriptions' || 
       tx.category === 'Utilities' ||
       tx.category === 'Insurance' ||
-      tx.category === 'Rent'
+      tx.category === 'Rent' ||
+      // Add common subscription patterns
+      (tx.description && (
+        tx.description.toLowerCase().includes('netflix') ||
+        tx.description.toLowerCase().includes('spotify') ||
+        tx.description.toLowerCase().includes('subscription') ||
+        tx.description.toLowerCase().includes('monthly') ||
+        tx.description.toLowerCase().includes('autopay') ||
+        tx.description.toLowerCase().includes('premium') ||
+        tx.description.toLowerCase().includes('hulu') ||
+        tx.description.toLowerCase().includes('amazon prime') ||
+        tx.description.toLowerCase().includes('youtube') ||
+        tx.description.toLowerCase().includes('disney') ||
+        tx.description.toLowerCase().includes('apple') ||
+        tx.description.toLowerCase().includes('toyota') && tx.description.toLowerCase().includes('insurance')
+      ))
     );
 
     // Group by similar descriptions to find recurring payments
@@ -115,6 +143,29 @@ export default function BillsPage() {
 
   const detectedSubscriptions = detectSubscriptions();
 
+  // Get all bill-related transactions for the transactions tab
+  const subscriptionTransactions = Array.isArray(transactions) ? transactions.filter((tx: any) => 
+    tx.category === 'Subscriptions' || 
+    tx.category === 'Utilities' ||
+    tx.category === 'Insurance' ||
+    tx.category === 'Rent' ||
+    // Include transactions that match subscription patterns
+    (tx.description && (
+      tx.description.toLowerCase().includes('netflix') ||
+      tx.description.toLowerCase().includes('spotify') ||
+      tx.description.toLowerCase().includes('subscription') ||
+      tx.description.toLowerCase().includes('monthly') ||
+      tx.description.toLowerCase().includes('autopay') ||
+      tx.description.toLowerCase().includes('premium') ||
+      tx.description.toLowerCase().includes('hulu') ||
+      tx.description.toLowerCase().includes('amazon prime') ||
+      tx.description.toLowerCase().includes('youtube') ||
+      tx.description.toLowerCase().includes('disney') ||
+      tx.description.toLowerCase().includes('apple') ||
+      (tx.description.toLowerCase().includes('toyota') && tx.description.toLowerCase().includes('insurance'))
+    ))
+  ).sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime()) : [];
+
   // Calculate subscription metrics
   const monthlyTotal = detectedSubscriptions.reduce((sum, sub) => {
     if (sub.frequency === 'monthly') return sum + sub.amount;
@@ -134,14 +185,7 @@ export default function BillsPage() {
     }
   };
 
-  const getFrequencyColor = (frequency: string) => {
-    switch (frequency) {
-      case 'monthly': return 'bg-blue-100 text-blue-800';
-      case 'quarterly': return 'bg-purple-100 text-purple-800';
-      case 'yearly': return 'bg-orange-100 text-orange-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
+
 
   const filteredSubscriptions = detectedSubscriptions.filter(sub =>
     search === "" || 
@@ -330,12 +374,63 @@ export default function BillsPage() {
           <Card>
             <CardHeader>
               <CardTitle>Bills & Subscription Transactions</CardTitle>
+              <p className="text-sm text-gray-600">
+                Showing transactions from Subscriptions, Utilities, Insurance, and Rent categories
+              </p>
             </CardHeader>
-            <CardContent className="p-0">
-              <TransactionsTable 
-                showFilters={true} 
-                filterByCategory="Subscriptions"
-              />
+            <CardContent>
+              <div className="space-y-4">
+                {subscriptionTransactions.length === 0 ? (
+                  <div className="text-center py-12">
+                    <CreditCard className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">No Bill Transactions Found</h3>
+                    <p className="text-gray-500">
+                      No transactions found in bill-related categories (Subscriptions, Utilities, Insurance, Rent).
+                    </p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="border-b border-gray-200">
+                        <tr>
+                          <th className="text-left py-3 px-4 font-medium text-gray-900">Date</th>
+                          <th className="text-left py-3 px-4 font-medium text-gray-900">Description</th>
+                          <th className="text-left py-3 px-4 font-medium text-gray-900">Category</th>
+                          <th className="text-right py-3 px-4 font-medium text-gray-900">Amount</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {subscriptionTransactions.map((transaction: any) => (
+                          <tr key={transaction.id} className="hover:bg-gray-50">
+                            <td className="py-3 px-4 text-sm text-gray-600">
+                              {formatDate(new Date(transaction.date))}
+                            </td>
+                            <td className="py-3 px-4">
+                              <div>
+                                <p className="font-medium text-gray-900">{transaction.description}</p>
+                                {transaction.merchant && (
+                                  <p className="text-sm text-gray-500">{transaction.merchant}</p>
+                                )}
+                              </div>
+                            </td>
+                            <td className="py-3 px-4">
+                              <Badge variant="secondary" className="bg-blue-100 text-blue-800">
+                                {transaction.category}
+                              </Badge>
+                            </td>
+                            <td className="py-3 px-4 text-right font-medium">
+                              <span className={transaction.type === 'expense' ? 'text-red-600' : 'text-green-600'}>
+                                {transaction.type === 'expense' ? '-' : '+'}
+                                {formatCurrency(Math.abs(parseFloat(transaction.amount)))}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -343,15 +438,73 @@ export default function BillsPage() {
         <TabsContent value="manage" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Manage Your Bills</CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle>Manage Your Bills & Subscriptions</CardTitle>
+                <Button className="bg-blue-600 hover:bg-blue-700">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add New Bill
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-center py-12">
-                <Plus className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">Bill Management Coming Soon</h3>
-                <p className="text-gray-500">
-                  The ability to manually add, edit, and manage your bills and subscriptions will be available here.
-                </p>
+              <div className="space-y-4">
+                {detectedSubscriptions.length === 0 ? (
+                  <div className="text-center py-12">
+                    <Plus className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">No Bills to Manage</h3>
+                    <p className="text-gray-500">
+                      Add your first bill or connect your bank account to automatically detect recurring payments.
+                    </p>
+                    <Button className="mt-4">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Your First Bill
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {detectedSubscriptions.map((subscription) => (
+                      <div key={subscription.id} className="border border-gray-200 rounded-lg p-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                              <CreditCard className="h-5 w-5 text-white" />
+                            </div>
+                            <div>
+                              <h4 className="font-medium text-gray-900">{subscription.name}</h4>
+                              <div className="flex items-center gap-2 mt-1">
+                                <Badge variant="secondary" className={getFrequencyColor(subscription.frequency)}>
+                                  {subscription.frequency}
+                                </Badge>
+                                <Badge variant="secondary" className="bg-gray-100 text-gray-700">
+                                  {subscription.category}
+                                </Badge>
+                                <span className="text-sm text-gray-500">
+                                  Next: {formatDate(new Date(subscription.nextDue))}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <div className="text-right">
+                              <p className="font-semibold text-gray-900">
+                                {formatCurrency(subscription.amount)}
+                              </p>
+                              <p className="text-sm text-gray-500">per {subscription.frequency.replace('ly', '')}</p>
+                            </div>
+                            <Button variant="outline" size="sm">
+                              <Edit3 className="h-4 w-4 mr-1" />
+                              Edit
+                            </Button>
+                            <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700 border-red-200 hover:border-red-300">
+                              <Trash2 className="h-4 w-4 mr-1" />
+                              Delete
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>

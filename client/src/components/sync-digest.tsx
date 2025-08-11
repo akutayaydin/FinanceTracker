@@ -92,16 +92,19 @@ export function SyncDigest() {
   const { data: digestData, isLoading: digestLoading } = useQuery<SyncDigestData>({
     queryKey: ["/api/sync/digest"],
     refetchInterval: 30000, // Refetch every 30 seconds
+    staleTime: 10000, // Consider data stale after 10 seconds
   });
 
   // Fetch APY opportunities
   const { data: apyData, isLoading: apyLoading } = useQuery<ApyOpportunity>({
     queryKey: ["/api/sync/apy-opportunities"],
+    staleTime: 300000, // 5 minutes - APY data doesn't change frequently
   });
 
   // Fetch bills and subscriptions
   const { data: billsData, isLoading: billsLoading } = useQuery<BillsData>({
     queryKey: ["/api/sync/bills-subscriptions"],
+    staleTime: 60000, // 1 minute
   });
 
   // Retry sync mutation
@@ -177,8 +180,8 @@ export function SyncDigest() {
               </CardTitle>
               <CardDescription>
                 {digestData?.lastSyncAt 
-                  ? `Last updated ${new Date(digestData.lastSyncAt).toLocaleString()}`
-                  : "No recent sync activity"
+                  ? `Last sync: ${new Date(digestData.lastSyncAt).toLocaleDateString()}`
+                  : "No sync activity"
                 }
               </CardDescription>
             </div>
@@ -193,98 +196,70 @@ export function SyncDigest() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Summary Counts */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="text-center p-4 bg-green-50 rounded-lg">
-              <div className="text-2xl font-bold text-green-600">
-                {digestData?.summary.newTransactions || 0}
+          {/* Concise Summary */}
+          <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+            <div className="flex items-center gap-6">
+              <div className="text-center">
+                <div className="text-lg font-bold text-green-600">
+                  {digestData?.summary.newTransactions || 0}
+                </div>
+                <div className="text-xs text-gray-600">New</div>
               </div>
-              <div className="text-sm text-green-700">New Transactions</div>
-              {(digestData?.summary.newTransactions || 0) > 0 && (
-                <Button 
-                  variant="link" 
-                  size="sm" 
-                  className="mt-2 p-0 h-auto text-green-600"
-                  onClick={() => {
-                    logTileClick("new_transactions");
-                    window.location.href = "/transactions?filter=new";
-                  }}
-                >
-                  View New <ArrowRight className="w-3 h-3 ml-1" />
-                </Button>
-              )}
-            </div>
-            <div className="text-center p-4 bg-blue-50 rounded-lg">
-              <div className="text-2xl font-bold text-blue-600">
-                {digestData?.summary.updatedTransactions || 0}
+              <div className="text-center">
+                <div className="text-lg font-bold text-blue-600">
+                  {digestData?.summary.updatedTransactions || 0}
+                </div>
+                <div className="text-xs text-gray-600">Updated</div>
               </div>
-              <div className="text-sm text-blue-700">Updated</div>
-            </div>
-            <div className="text-center p-4 bg-purple-50 rounded-lg">
-              <div className="text-2xl font-bold text-purple-600">
-                {digestData?.summary.duplicatesRemoved || 0}
+              <div className="text-center">
+                <div className="text-lg font-bold text-purple-600">
+                  {digestData?.summary.duplicatesRemoved || 0}
+                </div>
+                <div className="text-xs text-gray-600">Cleaned</div>
               </div>
-              <div className="text-sm text-purple-700">Duplicates Removed</div>
             </div>
+            {(digestData?.summary.newTransactions || 0) > 0 && (
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => {
+                  logTileClick("new_transactions");
+                  window.location.href = "/transactions";
+                }}
+              >
+                View <ArrowRight className="w-3 h-3 ml-1" />
+              </Button>
+            )}
           </div>
 
           <Separator />
 
-          {/* Per-Institution Status */}
-          <div>
-            <h4 className="font-medium mb-3">Institution Status</h4>
-            <div className="space-y-3">
-              {digestData?.institutions.map((institution) => (
-                <div key={institution.id} className="flex items-center justify-between p-3 border rounded-lg">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
-                      {institution.institutionLogo ? (
-                        <img src={institution.institutionLogo} alt="" className="w-6 h-6" />
-                      ) : (
-                        <CreditCard className="w-4 h-4" />
+          {/* Concise Institution Status */}
+          {digestData?.institutions && digestData.institutions.length > 0 && (
+            <div>
+              <h4 className="font-medium mb-2 text-sm">Institution Status</h4>
+              <div className="space-y-2">
+                {digestData.institutions.map((institution) => (
+                  <div key={institution.id} className="flex items-center justify-between p-2 border rounded text-sm">
+                    <div className="flex items-center gap-2">
+                      <div className="w-6 h-6 bg-gray-100 rounded-full flex items-center justify-center">
+                        <CreditCard className="w-3 h-3" />
+                      </div>
+                      <span className="font-medium truncate">{institution.institutionName || "Unknown"}</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {getStatusBadge(institution.status)}
+                      {institution.status === "failed" && (
+                        <Button size="sm" variant="outline" className="h-6 text-xs px-2">
+                          Retry
+                        </Button>
                       )}
                     </div>
-                    <div>
-                      <div className="font-medium">{institution.institutionName || "Unknown Institution"}</div>
-                      <div className="text-sm text-gray-500">
-                        {institution.newTransactionsCount || 0} new, {institution.updatedTransactionsCount || 0} updated
-                      </div>
-                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    {getStatusBadge(institution.status)}
-                    {institution.status === "failed" && (
-                      <Button 
-                        size="sm" 
-                        variant="outline"
-                        onClick={() => retryMutation.mutate(institution.id)}
-                        disabled={retryMutation.isPending}
-                      >
-                        Retry
-                      </Button>
-                    )}
-                    {institution.status === "reauth_required" && (
-                      <Button 
-                        size="sm" 
-                        variant="default"
-                        onClick={() => {
-                          logTileClick("reauth");
-                          window.location.href = "/accounts";
-                        }}
-                      >
-                        Fix Connection
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ))}
-              {(!digestData?.institutions || digestData.institutions.length === 0) && (
-                <div className="text-center py-4 text-gray-500">
-                  No connected institutions. <a href="/accounts" className="text-blue-600 hover:underline">Connect a bank account</a> to get started.
-                </div>
-              )}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </CardContent>
       </Card>
 
@@ -326,9 +301,10 @@ export function SyncDigest() {
                     logTileClick("apy_move_cash");
                     setShowMoneyMoveSheet(true);
                   }}
+                  disabled={!apyData || apyData.monthlyImpact <= 0}
                 >
                   <DollarSign className="w-4 h-4 mr-2" />
-                  Move Cash
+                  {!apyData || apyData.monthlyImpact <= 0 ? "No Improvement" : "Move Cash"}
                 </Button>
               </div>
             ) : (
@@ -374,7 +350,7 @@ export function SyncDigest() {
                   onClick={(e) => {
                     e.stopPropagation();
                     logTileClick("bills_review");
-                    window.location.href = "/transactions?category=bills";
+                    window.location.href = "/bills";
                   }}
                 >
                   Review Bills
@@ -418,7 +394,7 @@ export function SyncDigest() {
                   onClick={(e) => {
                     e.stopPropagation();
                     logTileClick("subscriptions_manage");
-                    window.location.href = "/transactions?category=subscriptions";
+                    window.location.href = "/bills";
                   }}
                 >
                   Manage Subs
