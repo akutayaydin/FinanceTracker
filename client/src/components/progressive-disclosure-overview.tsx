@@ -29,7 +29,7 @@ import {
   Percent,
   Clock
 } from "lucide-react";
-
+import { SyncDigest } from "./sync-digest";
 import { formatCurrency, formatDate } from "@/lib/financial-utils";
 import { 
   LineChart,
@@ -486,33 +486,7 @@ export default function ProgressiveDisclosureOverview({ className }: Progressive
             </CollapsibleTrigger>
 
             <CollapsibleContent className="space-y-4 mt-4">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Zap className="h-5 w-5 text-purple-600" />
-                    Smart Category System
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-gray-600 mb-4">
-                    Our AI-powered categorization system automatically organizes your transactions 
-                    using merchant recognition and intelligent keyword matching.
-                  </p>
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between p-3 bg-purple-50 rounded-lg">
-                      <div className="flex items-center gap-2">
-                        <Zap className="h-4 w-4 text-purple-600" />
-                        <span className="text-sm font-medium">Auto-Categorization Available</span>
-                      </div>
-                      <Badge variant="secondary">Enhanced</Badge>
-                    </div>
-                    <div className="text-xs text-gray-500">
-                      Categories include: Bills & Utilities, Subscriptions, Transportation, 
-                      Dining & Coffee, Groceries, and more.
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <SyncDigest />
             </CollapsibleContent>
           </Collapsible>
 
