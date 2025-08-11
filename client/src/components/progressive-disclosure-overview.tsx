@@ -203,8 +203,8 @@ export default function ProgressiveDisclosureOverview({ className }: Progressive
 
   return (
     <div className={`max-w-7xl mx-auto ${className}`}>
-      <ScrollArea className="h-[calc(100vh-120px)]">
-        <div className="space-y-6 p-4 sm:p-6">
+      <div className="h-[calc(100vh-120px)] overflow-y-auto">
+        <div className="space-y-4 p-4 sm:p-6">
           
           {/* Transaction Review Tray - Only show if there are items to review */}
           {reviewTransactions.length > 0 && <TransactionReviewTray />}
@@ -328,7 +328,7 @@ export default function ProgressiveDisclosureOverview({ className }: Progressive
                 </Card>
               </CollapsibleTrigger>
 
-              <CollapsibleContent className="space-y-4 mt-4">
+              <CollapsibleContent className="space-y-4 mt-4 max-h-96 overflow-y-auto">
                 {/* Summary Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200">
@@ -493,7 +493,7 @@ export default function ProgressiveDisclosureOverview({ className }: Progressive
               </Card>
             </CollapsibleTrigger>
 
-            <CollapsibleContent className="space-y-4 mt-4">
+            <CollapsibleContent className="space-y-4 mt-4 max-h-80 overflow-y-auto">
               <SyncDigest />
             </CollapsibleContent>
           </Collapsible>
@@ -526,7 +526,7 @@ export default function ProgressiveDisclosureOverview({ className }: Progressive
               </Card>
             </CollapsibleTrigger>
 
-            <CollapsibleContent className="space-y-4 mt-4">
+            <CollapsibleContent className="space-y-4 mt-4 max-h-80 overflow-y-auto">
               <div className="space-y-3">
                 {recentTransactions.map((transaction) => (
                   <Card key={transaction.id} className="bg-white/50">
@@ -613,7 +613,7 @@ export default function ProgressiveDisclosureOverview({ className }: Progressive
             </CollapsibleContent>
           </Collapsible>
         </div>
-      </ScrollArea>
+      </div>
     </div>
   );
 }
