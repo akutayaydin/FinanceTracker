@@ -381,12 +381,12 @@ export default function UserCategoryPreferences() {
         <CardContent>
           <div className="space-y-3 text-sm text-gray-600">
             <p>
-              <strong>Merchant Preferences:</strong> When you set a preference for a merchant (like "Starbucks" → "Food & Dining > Coffee shops"), 
+              <strong>Merchant Preferences:</strong> When you set a preference for a merchant (like "Starbucks" → "Food & Dining &gt; Coffee shops"), 
               all future transactions from that merchant will automatically use your preference.
             </p>
             <p>
               <strong>Subcategories:</strong> You can add custom subcategories to organize your spending further. 
-              For example, "Food & Dining > Coffee shops" or "Transport > Ride sharing".
+              For example, "Food & Dining &gt; Coffee shops" or "Transport &gt; Ride sharing".
             </p>
             <p>
               <strong>Priority:</strong> Your personal preferences always override the system's automatic categorization, 
