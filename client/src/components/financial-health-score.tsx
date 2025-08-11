@@ -77,18 +77,19 @@ export function FinancialHealthScore() {
   return (
     <Link href="/health">
       <Card className="bg-white border border-gray-200 hover:border-blue-300 hover:shadow-lg transition-all duration-200 cursor-pointer group">
-        <CardContent className="p-4 sm:p-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3 sm:gap-4">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 bg-blue-500 rounded-lg flex items-center justify-center shadow-sm">
-                <BarChart3 className="h-6 w-6 sm:h-7 sm:w-7 text-white" />
+        <CardContent className="p-4">
+          {/* Mobile-first layout */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-0">
+            <div className="flex items-center gap-3 w-full sm:w-auto">
+              <div className="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center shadow-sm flex-shrink-0">
+                <BarChart3 className="h-6 w-6 text-white" />
               </div>
-              <div>
-                <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-1">
+              <div className="flex-1 min-w-0">
+                <h3 className="text-base font-semibold text-gray-900 mb-1 truncate">
                   Financial Health Score
                 </h3>
-                <div className="flex items-center gap-3">
-                  <div className="relative w-10 h-10 sm:w-12 sm:h-12">
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <div className="relative w-10 h-10">
                     <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
                       <circle
                         cx="50"
@@ -113,12 +114,12 @@ export function FinancialHealthScore() {
                       />
                     </svg>
                     <div className="absolute inset-0 flex items-center justify-center">
-                      <span className={`text-xs sm:text-sm font-bold ${status.color}`}>
+                      <span className={`text-xs font-bold ${status.color}`}>
                         {Math.round(overallScore)}
                       </span>
                     </div>
                   </div>
-                  <div>
+                  <div className="flex-1 min-w-0">
                     <div className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium ${
                       overallScore >= 90 ? 'bg-green-100 text-green-700' :
                       overallScore >= 70 ? 'bg-blue-100 text-blue-700' :
@@ -127,13 +128,17 @@ export function FinancialHealthScore() {
                       {status.text}
                     </div>
                     <p className="text-xs text-gray-500 mt-1">
-                      View detailed analysis →
+                      Tap for details
                     </p>
                   </div>
                 </div>
               </div>
             </div>
-            <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5 text-gray-400 group-hover:text-blue-600 transition-colors duration-200" />
+            
+            {/* Arrow - positioned differently on mobile vs desktop */}
+            <div className="self-center sm:self-auto flex-shrink-0">
+              <ArrowRight className="h-4 w-4 text-gray-400 group-hover:text-blue-600 transition-colors duration-200" />
+            </div>
           </div>
         </CardContent>
       </Card>
