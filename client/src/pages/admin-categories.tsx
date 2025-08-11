@@ -150,12 +150,12 @@ export default function AdminCategories() {
                 value={newCategory.description}
                 onChange={(e) => setNewCategory({ ...newCategory, description: e.target.value })}
               />
-              <Select value={newCategory.parentId} onValueChange={(value) => setNewCategory({ ...newCategory, parentId: value })}>
+              <Select value={newCategory.parentId || "none"} onValueChange={(value) => setNewCategory({ ...newCategory, parentId: value === "none" ? null : value })}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select parent category (optional)" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">No parent (main category)</SelectItem>
+                  <SelectItem value="none">No parent (main category)</SelectItem>
                   {parentCategories.map((cat) => (
                     <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                   ))}
