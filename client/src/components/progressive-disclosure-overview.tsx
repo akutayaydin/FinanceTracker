@@ -101,6 +101,85 @@ export default function ProgressiveDisclosureOverview({ className }: Progressive
     queryKey: ["/api/transactions/review"],
   });
 
+  // Calculate net worth
+  const netWorth = accounts.reduce((total, account) => {
+    const balance = parseFloat(account.currentBalance || '0');
+    if (account.type === 'credit_card' || account.type === 'loan' || account.type === 'credit') {
+      return total - Math.abs(balance);
+    } else {
+      return total + balance;
+    }
+  }, 0);
+
+  // Current month calculations
+  const currentMonth = new Date().getMonth();
+  const currentYear = new Date().getFullYear();
+  const currentMonthTransactions = transactions.filter(t => {
+    const transactionDate = new Date(t.date);
+    return transactionDate.getMonth() === currentMonth && transactionDate.getFullYear() === currentYear;
+  });
+
+  const monthlyIncome = currentMonthTransactions
+    .filter(t => t.type === 'income')
+    .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+
+  const monthlyExpenses = currentMonthTransactions
+    .filter(t => t.type === 'expense')
+    .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0);
+
+  const freeToSpend = monthlyIncome - monthlyExpenses;
+
+  // Recent transactions (last 5)
+  const recentTransactions = transactions
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 5);
+
+  // Group accounts by type for overview
+  const accountsByType = accounts.reduce((acc, account) => {
+    const type = account.type;
+    if (!acc[type]) {
+      acc[type] = { count: 0, total: 0 };
+    }
+    acc[type].count++;
+    const balance = parseFloat(account.currentBalance || '0');
+    if (type === 'credit_card' || type === 'loan' || type === 'credit') {
+      acc[type].total -= Math.abs(balance);
+    } else {
+      acc[type].total += balance;
+    }
+    return acc;
+  }, {} as Record<string, { count: number; total: number }>);
+
+  // Category spending for current month
+  const categorySpending = currentMonthTransactions
+    .filter(t => t.type === 'expense')
+    .reduce((acc, transaction) => {
+      const category = transaction.category || 'Other';
+      acc[category] = (acc[category] || 0) + Math.abs(parseFloat(transaction.amount));
+      return acc;
+    }, {} as Record<string, number>);
+
+  const categoryChartData = Object.entries(categorySpending)
+    .map(([name, value]) => ({ name, value }))
+    .sort((a, b) => b.value - a.value);
+
+  const toggleSection = (section: keyof typeof expandedSections) => {
+    setExpandedSections(prev => ({
+      ...prev,
+      [section]: !prev[section]
+    }));
+  };
+
+  const getAccountIcon = (type: string) => {
+    switch (type) {
+      case 'checking': return <Wallet className="h-4 w-4 text-green-600" />;
+      case 'savings': return <Building2 className="h-4 w-4 text-blue-600" />;
+      case 'credit_card': return <CreditCard className="h-4 w-4 text-red-600" />;
+      case 'investment': return <TrendingUp className="h-4 w-4 text-purple-600" />;
+      default: return <Wallet className="h-4 w-4 text-gray-600" />;
+    }
+  };
+
   if (accountsLoading || transactionsLoading) {
     return (
       <div className="space-y-4 p-4">
@@ -119,16 +198,269 @@ export default function ProgressiveDisclosureOverview({ className }: Progressive
     <div className={`max-w-4xl mx-auto ${className}`}>
       <div className="h-[calc(100vh-120px)] overflow-y-auto scroll-smooth">
         <div className="space-y-6 p-4 sm:p-6">
+          {/* Transaction Review Tray - Only show if there are items to review */}
           {reviewTransactions.length > 0 && <TransactionReviewTray />}
           
+          {/* 1. NET WORTH & BALANCES - Always visible */}
           <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-blue-200">
-            <CardHeader>
-              <CardTitle className="text-blue-900 dark:text-blue-100">Dashboard Overview</CardTitle>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <DollarSign className="h-6 w-6 text-blue-600" />
+                  <div>
+                    <CardTitle className="text-blue-900 dark:text-blue-100">Net Worth & Balances</CardTitle>
+                    <p className="text-sm text-blue-700 dark:text-blue-300">Your financial position</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="text-right">
+                    <p className="text-3xl font-bold text-blue-900 dark:text-blue-100">
+                      {showBalances ? formatCurrency(netWorth) : '••••••'}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm text-blue-700 dark:text-blue-300">
+                        {accounts.length} accounts
+                      </p>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setShowBalances(!showBalances)}
+                        className="p-1 h-auto"
+                      >
+                        {showBalances ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </CardHeader>
-            <CardContent>
-              <p className="text-gray-600">Your financial dashboard is being updated. This is a temporary simplified view.</p>
+            
+            <CardContent className="pt-0">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {accounts.map((account) => (
+                  <Card key={account.id} className="bg-white/60 dark:bg-gray-800/60">
+                    <CardContent className="p-3">
+                      <div className="flex items-center gap-2 mb-2">
+                        {getAccountIcon(account.type)}
+                        <span className="font-medium text-sm">{account.name}</span>
+                      </div>
+                      <p className="text-lg font-bold">
+                        {showBalances ? formatCurrency(parseFloat(account.currentBalance || '0')) : '••••'}
+                      </p>
+                      <p className="text-xs text-gray-500 capitalize">{account.type.replace('_', ' ')}</p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
             </CardContent>
           </Card>
+
+          {/* 2. MONTHLY CASH FLOW */}
+          <Collapsible 
+            open={expandedSections.cashFlow} 
+            onOpenChange={() => toggleSection('cashFlow')}
+          >
+            <CollapsibleTrigger asChild>
+              <Card className="cursor-pointer hover:shadow-md transition-shadow">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <Activity className="h-6 w-6 text-green-600" />
+                      <div>
+                        <CardTitle>Monthly Cash Flow</CardTitle>
+                        <p className="text-sm text-gray-600">Income, expenses & free to spend</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="text-right">
+                        <p className={`text-2xl font-bold ${freeToSpend >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                          {showBalances ? formatCurrency(freeToSpend) : '••••••'}
+                        </p>
+                        <p className="text-sm text-gray-500">Free to spend</p>
+                      </div>
+                      {expandedSections.cashFlow ? 
+                        <ChevronUp className="h-5 w-5" /> : 
+                        <ChevronDown className="h-5 w-5" />
+                      }
+                    </div>
+                  </div>
+                </CardHeader>
+              </Card>
+            </CollapsibleTrigger>
+
+            <CollapsibleContent className="space-y-4 mt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-green-700">Monthly Income</p>
+                        <p className="text-xl font-bold text-green-900">
+                          {showBalances ? formatCurrency(monthlyIncome) : '••••••'}
+                        </p>
+                      </div>
+                      <ArrowUpRight className="h-6 w-6 text-green-600" />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-gradient-to-br from-red-50 to-red-100 border-red-200">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-red-700">Monthly Expenses</p>
+                        <p className="text-xl font-bold text-red-900">
+                          {showBalances ? formatCurrency(monthlyExpenses) : '••••••'}
+                        </p>
+                      </div>
+                      <ArrowDownRight className="h-6 w-6 text-red-600" />
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {categoryChartData.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Spending by Category</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      {categoryChartData.slice(0, 5).map((category, index) => (
+                        <div key={category.name} className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <div 
+                              className="w-3 h-3 rounded-full" 
+                              style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                            />
+                            <span className="text-sm font-medium">{category.name}</span>
+                          </div>
+                          <span className="text-sm font-bold">
+                            {showBalances ? formatCurrency(category.value) : '••••'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </CollapsibleContent>
+          </Collapsible>
+
+          {/* 3. RECENT TRANSACTIONS */}
+          <Collapsible 
+            open={expandedSections.transactions} 
+            onOpenChange={() => toggleSection('transactions')}
+          >
+            <CollapsibleTrigger asChild>
+              <Card className="cursor-pointer hover:shadow-md transition-shadow">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <Clock className="h-6 w-6 text-purple-600" />
+                      <div>
+                        <CardTitle>Recent Transactions</CardTitle>
+                        <p className="text-sm text-gray-600">Your latest financial activity</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="secondary">{recentTransactions.length} recent</Badge>
+                      {expandedSections.transactions ? 
+                        <ChevronUp className="h-5 w-5" /> : 
+                        <ChevronDown className="h-5 w-5" />
+                      }
+                    </div>
+                  </div>
+                </CardHeader>
+              </Card>
+            </CollapsibleTrigger>
+
+            <CollapsibleContent className="space-y-4 mt-4">
+              <div className="space-y-3">
+                {recentTransactions.map((transaction) => (
+                  <Card key={transaction.id} className="bg-white/50">
+                    <CardContent className="p-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-medium">{transaction.description}</p>
+                          <div className="flex items-center gap-2 text-sm text-gray-500">
+                            <span>{transaction.category}</span>
+                            <span>•</span>
+                            <span>{formatDate(transaction.date)}</span>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className={`font-bold ${
+                            transaction.type === 'income' ? 'text-green-600' : 'text-red-600'
+                          }`}>
+                            {transaction.type === 'income' ? '+' : '-'}{formatCurrency(Math.abs(parseFloat(transaction.amount)))}
+                          </p>
+                          <p className="text-xs text-gray-500">{transaction.source || 'manual'}</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+              
+              <Button variant="outline" className="w-full" onClick={() => window.location.href = '/transactions'}>
+                See All {transactions.length} Transactions
+                <ExternalLink className="h-4 w-4 ml-2" />
+              </Button>
+            </CollapsibleContent>
+          </Collapsible>
+
+          {/* 4. BUDGET PROGRESS */}
+          <Collapsible 
+            open={expandedSections.budget} 
+            onOpenChange={() => toggleSection('budget')}
+          >
+            <CollapsibleTrigger asChild>
+              <Card className="cursor-pointer hover:shadow-md transition-shadow">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <Target className="h-6 w-6 text-indigo-600" />
+                      <div>
+                        <CardTitle>Budget Progress</CardTitle>
+                        <p className="text-sm text-gray-600">Track your spending against budgets</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="secondary">{budgets.length || 0} budgets</Badge>
+                      {expandedSections.budget ? 
+                        <ChevronUp className="h-5 w-5" /> : 
+                        <ChevronDown className="h-5 w-5" />
+                      }
+                    </div>
+                  </div>
+                </CardHeader>
+              </Card>
+            </CollapsibleTrigger>
+
+            <CollapsibleContent className="space-y-4 mt-4">
+              {budgets.length === 0 ? (
+                <Card className="text-center py-8">
+                  <CardContent>
+                    <Target className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">No Budgets Set</h3>
+                    <p className="text-gray-500 mb-4">
+                      Create budgets to track your spending and reach financial goals.
+                    </p>
+                    <Button onClick={() => window.location.href = '/budgets'}>
+                      <Plus className="h-4 w-4 mr-2" />
+                      Create Budget
+                    </Button>
+                  </CardContent>
+                </Card>
+              ) : (
+                <Button variant="outline" className="w-full" onClick={() => window.location.href = '/budgets'}>
+                  View Budget Details
+                  <ExternalLink className="h-4 w-4 ml-2" />
+                </Button>
+              )}
+            </CollapsibleContent>
+          </Collapsible>
         </div>
       </div>
     </div>
