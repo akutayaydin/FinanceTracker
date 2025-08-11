@@ -9,6 +9,7 @@ import TransactionsTable from "@/components/transactions-table";
 import FinancialReports from "@/components/financial-reports";
 import { FinancialHealthScore } from "@/components/financial-health-score";
 import { TransactionReviewTray } from "@/components/transaction-review-tray";
+import FinancialTipsSidebar from "@/components/financial-tips-sidebar";
 import { useQuery } from "@tanstack/react-query";
 
 export default function Dashboard() {
@@ -29,6 +30,9 @@ export default function Dashboard() {
 
   return (
     <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 pt-16 md:pt-6">
+      {/* Financial Tips Sidebar */}
+      {hasData && <FinancialTipsSidebar />}
+      
       {/* Welcome Header */}
       <div className="space-y-2">
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Financial Dashboard</h1>

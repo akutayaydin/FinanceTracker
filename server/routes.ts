@@ -1230,6 +1230,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Financial tips endpoint
+  app.get("/api/financial-tips", isAuthenticated, async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: "User not authenticated" });
+      }
+
+      const { generateFinancialTips } = await import("./financialTipsGenerator");
+      const tips = await generateFinancialTips(userId);
+      
+      res.json(tips);
+    } catch (error) {
+      console.error("Error generating financial tips:", error);
+      res.status(500).json({ error: "Failed to generate financial tips" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
