@@ -58,9 +58,9 @@ export default function ProgressiveDisclosureOverview({ className }: Progressive
   const [showBalances, setShowBalances] = useState(true);
   const [expandedSections, setExpandedSections] = useState({
     netWorth: true,
-    cashFlow: true,
-    savings: false,
-    transactions: false,
+    cashFlow: false, // Start collapsed so other sections are visible
+    savings: true,   // Show savings opportunities by default
+    transactions: true, // Show recent transactions by default
     budget: false
   });
 
