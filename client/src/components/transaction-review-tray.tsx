@@ -56,7 +56,7 @@ export function TransactionReviewTray() {
   const queryClient = useQueryClient();
 
   // Get transactions needing review (limit to 3 for compact tray)
-  const { data: reviewTransactions = [], isLoading: reviewLoading, refetch } = useQuery({
+  const { data: reviewTransactions = [], isLoading: reviewLoading, refetch } = useQuery<ReviewTransaction[]>({
     queryKey: ["/api/transactions/review"],
   });
 
