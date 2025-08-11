@@ -347,7 +347,165 @@ export default function ProgressiveDisclosureOverview({ className }: Progressive
             </CollapsibleContent>
           </Collapsible>
 
-          {/* 3. RECENT TRANSACTIONS */}
+          {/* 3. SAVINGS OPPORTUNITIES */}
+          <Collapsible 
+            open={expandedSections.savings} 
+            onOpenChange={() => toggleSection('savings')}
+          >
+            <CollapsibleTrigger asChild>
+              <Card className="cursor-pointer hover:shadow-md transition-shadow">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <Zap className="h-6 w-6 text-yellow-600" />
+                      <div>
+                        <CardTitle>Savings Opportunities</CardTitle>
+                        <p className="text-sm text-gray-600">Ways to optimize your finances</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="secondary" className="bg-yellow-100 text-yellow-700">
+                        Opportunities
+                      </Badge>
+                      {expandedSections.savings ? 
+                        <ChevronUp className="h-5 w-5" /> : 
+                        <ChevronDown className="h-5 w-5" />
+                      }
+                    </div>
+                  </div>
+                </CardHeader>
+              </Card>
+            </CollapsibleTrigger>
+
+            <CollapsibleContent className="space-y-4 mt-4">
+              <div className="grid grid-cols-1 gap-4">
+                {/* High Spending Categories */}
+                {categoryChartData.length > 0 && (
+                  <Card className="border-yellow-200 bg-yellow-50/50">
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="p-2 bg-yellow-100 rounded-lg">
+                          <TrendingDown className="h-4 w-4 text-yellow-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-gray-900 mb-2">Top Spending Category</h3>
+                          <p className="text-sm text-gray-600 mb-3">
+                            Your highest expense category this month is <span className="font-medium text-gray-900">{categoryChartData[0]?.name}</span> 
+                            {showBalances && ` at ${formatCurrency(categoryChartData[0]?.value || 0)}`}.
+                          </p>
+                          <div className="flex items-center gap-2 text-xs text-yellow-700 bg-yellow-100 px-2 py-1 rounded">
+                            <Percent className="h-3 w-3" />
+                            <span>Consider setting a budget for this category</span>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Account Optimization */}
+                {accounts.some(acc => acc.type === 'checking' && parseFloat(acc.currentBalance || '0') > 10000) && (
+                  <Card className="border-green-200 bg-green-50/50">
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="p-2 bg-green-100 rounded-lg">
+                          <TrendingUp className="h-4 w-4 text-green-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-gray-900 mb-2">High Checking Balance</h3>
+                          <p className="text-sm text-gray-600 mb-3">
+                            You have significant funds in checking accounts. Consider moving excess to high-yield savings.
+                          </p>
+                          <div className="flex items-center gap-2 text-xs text-green-700 bg-green-100 px-2 py-1 rounded">
+                            <Building2 className="h-3 w-3" />
+                            <span>Potential to earn more interest</span>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Monthly Cash Flow Insight */}
+                {freeToSpend > 1000 && (
+                  <Card className="border-blue-200 bg-blue-50/50">
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="p-2 bg-blue-100 rounded-lg">
+                          <Activity className="h-4 w-4 text-blue-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-gray-900 mb-2">Healthy Cash Flow</h3>
+                          <p className="text-sm text-gray-600 mb-3">
+                            {showBalances 
+                              ? `You have ${formatCurrency(freeToSpend)} left after expenses this month.`
+                              : 'You have positive cash flow this month.'
+                            } Consider allocating some to savings or investments.
+                          </p>
+                          <div className="flex items-center gap-2 text-xs text-blue-700 bg-blue-100 px-2 py-1 rounded">
+                            <Target className="h-3 w-3" />
+                            <span>Great opportunity to build wealth</span>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Budget Recommendation */}
+                {budgets.length === 0 && transactions.length > 10 && (
+                  <Card className="border-purple-200 bg-purple-50/50">
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="p-2 bg-purple-100 rounded-lg">
+                          <Target className="h-4 w-4 text-purple-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-gray-900 mb-2">Create Your First Budget</h3>
+                          <p className="text-sm text-gray-600 mb-3">
+                            With {transactions.length} transactions, you have enough data to create meaningful budgets for better financial control.
+                          </p>
+                          <Button 
+                            size="sm" 
+                            onClick={() => window.location.href = '/budgets'}
+                            className="bg-purple-600 hover:bg-purple-700 text-white"
+                          >
+                            <Plus className="h-3 w-3 mr-1" />
+                            Set Up Budgets
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Emergency Fund Check */}
+                {accounts.some(acc => acc.type === 'savings') && (
+                  <Card className="border-indigo-200 bg-indigo-50/50">
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="p-2 bg-indigo-100 rounded-lg">
+                          <Building2 className="h-4 w-4 text-indigo-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-gray-900 mb-2">Emergency Fund Status</h3>
+                          <p className="text-sm text-gray-600 mb-3">
+                            Great job having savings accounts! Aim for 3-6 months of expenses in emergency savings.
+                          </p>
+                          <div className="flex items-center gap-2 text-xs text-indigo-700 bg-indigo-100 px-2 py-1 rounded">
+                            <Calendar className="h-3 w-3" />
+                            <span>Financial security foundation</span>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
+
+          {/* 4. RECENT TRANSACTIONS */}
           <Collapsible 
             open={expandedSections.transactions} 
             onOpenChange={() => toggleSection('transactions')}
@@ -410,7 +568,7 @@ export default function ProgressiveDisclosureOverview({ className }: Progressive
             </CollapsibleContent>
           </Collapsible>
 
-          {/* 4. BUDGET PROGRESS */}
+          {/* 5. BUDGET PROGRESS */}
           <Collapsible 
             open={expandedSections.budget} 
             onOpenChange={() => toggleSection('budget')}
