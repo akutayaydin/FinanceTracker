@@ -13,6 +13,7 @@ import Upload from "@/pages/upload";
 import Dashboard from "@/pages/dashboard";
 import Transactions from "@/pages/transactions";
 import Budgets from "@/pages/budgets";
+import Bills from "@/pages/bills";
 import Goals from "@/pages/goals";
 import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
@@ -75,6 +76,7 @@ function Router() {
             <Route path="/accounts" component={AccountsPage} />
             <Route path="/transactions" component={Transactions} />
             <Route path="/budgets" component={Budgets} />
+            <Route path="/bills" component={Bills} />
             <Route path="/goals" component={Goals} />
             <Route path="/reports" component={Reports} />
             <Route path="/settings" component={Settings} />

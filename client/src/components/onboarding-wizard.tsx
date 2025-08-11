@@ -240,11 +240,30 @@ export function OnboardingWizard({ onComplete, onSkip }: OnboardingWizardProps) 
               <div className="w-20 h-20 bg-gradient-to-br from-green-500 to-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Building2 className="w-10 h-10 text-white" />
               </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-3">Connect Your Bank Account</h3>
-              <p className="text-gray-600 max-w-lg mx-auto">
-                Securely link your bank account to automatically import transactions and keep your financial data current. 
-                This saves hours of manual data entry.
+              <h3 className="text-xl font-semibold text-gray-900 mb-3">🏦 Connect Your Bank Account</h3>
+              <p className="text-gray-600 max-w-lg mx-auto mb-6">
+                <strong>⚡ Quick Setup:</strong> Securely link your bank account to automatically import transactions and keep your financial data current. 
+                This saves hours of manual data entry and gives you real-time insights.
               </p>
+              
+              {/* Benefits Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto mb-8">
+                <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+                  <div className="text-green-600 text-2xl mb-2">⚡</div>
+                  <p className="text-sm font-medium text-gray-900">Automatic Sync</p>
+                  <p className="text-xs text-gray-600">Real-time updates</p>
+                </div>
+                <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                  <div className="text-blue-600 text-2xl mb-2">🔒</div>
+                  <p className="text-sm font-medium text-gray-900">Bank-Level Security</p>
+                  <p className="text-xs text-gray-600">256-bit encryption</p>
+                </div>
+                <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
+                  <div className="text-purple-600 text-2xl mb-2">📊</div>
+                  <p className="text-sm font-medium text-gray-900">Smart Insights</p>
+                  <p className="text-xs text-gray-600">AI-powered analysis</p>
+                </div>
+              </div>
             </div>
             
             {accounts.length > 0 ? (

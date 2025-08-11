@@ -6,6 +6,7 @@ import { BarChart3, PieChart, TrendingUp, Upload, List, Target, Home, Activity, 
 import ProgressiveDisclosureOverview from "@/components/progressive-disclosure-overview";
 import MobileOptimizedDeepAnalytics from "@/components/mobile-optimized-deep-analytics";
 import TransactionsTable from "@/components/transactions-table";
+import FinancialReports from "@/components/financial-reports";
 import { useQuery } from "@tanstack/react-query";
 
 export default function Dashboard() {
@@ -97,21 +98,7 @@ export default function Dashboard() {
         </TabsContent>
 
         <TabsContent value="reports" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5" />
-                Financial Reports
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-8">
-                <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">Detailed Reports Coming Soon</h3>
-                <p className="text-gray-500">Advanced financial reports and export features will be available here.</p>
-              </div>
-            </CardContent>
-          </Card>
+          <FinancialReports />
         </TabsContent>
       </Tabs>
     </div>

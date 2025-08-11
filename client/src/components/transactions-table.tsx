@@ -14,13 +14,16 @@ import type { Transaction, TransactionFilters, LedgerType } from "@shared/schema
 interface TransactionsTableProps {
   limit?: number;
   showFilters?: boolean;
+  filterByCategory?: string; // New prop to filter by specific category
 }
 
-export default function TransactionsTable({ limit, showFilters = false }: TransactionsTableProps) {
+export default function TransactionsTable({ limit, showFilters = false, filterByCategory }: TransactionsTableProps) {
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<Partial<Transaction>>({});
+  const [categoryFilter, setCategoryFilter] = useState(filterByCategory || "");
+  const [typeFilter, setTypeFilter] = useState("");
   const pageSize = limit || 10;
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -35,10 +38,12 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
   });
 
   const { data: transactions, isLoading, error } = useQuery({
-    queryKey: ["/api/transactions", { search }],
+    queryKey: ["/api/transactions", { search, categoryFilter, typeFilter }],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (search) params.append("search", search);
+      if (categoryFilter) params.append("category", categoryFilter);
+      if (typeFilter) params.append("type", typeFilter);
       
       const response = await fetch(`/api/transactions?${params}`);
       const data = await response.json();
@@ -49,6 +54,8 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
         dataLength: result.length,
         sampleData: result.slice(0, 2),
         search,
+        categoryFilter,
+        typeFilter,
         limit
       });
       return result;
@@ -224,12 +231,37 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
     return colors[category] || "bg-gray-100 text-gray-800";
   };
 
-  const paginatedTransactions = Array.isArray(transactions) ? transactions.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize
-  ) : [];
+  // Filter and paginate
+  let filteredTransactions = Array.isArray(transactions) ? transactions : [];
+  
+  if (search) {
+    filteredTransactions = filteredTransactions.filter((transaction: Transaction) =>
+      transaction.description.toLowerCase().includes(search.toLowerCase()) ||
+      transaction.category.toLowerCase().includes(search.toLowerCase())
+    );
+  }
 
-  const totalPages = Math.ceil((Array.isArray(transactions) ? transactions.length : 0) / pageSize);
+  // Apply local filtering as backup if backend doesn't support it
+  if (categoryFilter && categoryFilter !== "all") {
+    filteredTransactions = filteredTransactions.filter((transaction: Transaction) =>
+      transaction.category === categoryFilter
+    );
+  }
+
+  if (typeFilter && typeFilter !== "all") {
+    filteredTransactions = filteredTransactions.filter((transaction: Transaction) =>
+      transaction.type === typeFilter
+    );
+  }
+
+  const paginatedTransactions = limit 
+    ? filteredTransactions.slice(0, limit)
+    : filteredTransactions.slice(
+        (currentPage - 1) * pageSize,
+        currentPage * pageSize
+      );
+
+  const totalPages = Math.ceil(filteredTransactions.length / pageSize);
 
   if (isLoading) {
     return (
@@ -271,7 +303,7 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
         <div className="flex items-center justify-between">
           <CardTitle>Recent Transactions</CardTitle>
           {showFilters && (
-            <div className="flex items-center space-x-3">
+            <div className="flex flex-wrap items-center gap-3">
               <div className="relative">
                 <Input
                   placeholder="Search transactions..."
@@ -281,6 +313,38 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
                 />
                 <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
               </div>
+              
+              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="Filter by category" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Categories</SelectItem>
+                  <SelectItem value="Subscriptions">Subscriptions</SelectItem>
+                  <SelectItem value="Utilities">Utilities</SelectItem>
+                  <SelectItem value="Food & Dining">Food & Dining</SelectItem>
+                  <SelectItem value="Transportation">Transportation</SelectItem>
+                  <SelectItem value="Shopping">Shopping</SelectItem>
+                  <SelectItem value="Entertainment">Entertainment</SelectItem>
+                  <SelectItem value="Healthcare">Healthcare</SelectItem>
+                  <SelectItem value="Insurance">Insurance</SelectItem>
+                  <SelectItem value="Gas">Gas</SelectItem>
+                  <SelectItem value="Rent">Rent</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select value={typeFilter} onValueChange={setTypeFilter}>
+                <SelectTrigger className="w-32">
+                  <SelectValue placeholder="Type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Types</SelectItem>
+                  <SelectItem value="income">Income</SelectItem>
+                  <SelectItem value="expense">Expense</SelectItem>
+                </SelectContent>
+              </Select>
+              
               <Button 
                 variant="outline" 
                 onClick={() => recategorizeMutation.mutate()}
@@ -329,12 +393,12 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
             <table className="w-full table-fixed sm:table-auto">
               <thead className="bg-slate-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Date</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-48 sm:w-auto">Description</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Category</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Source</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Amount</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Actions</th>
+                  <th className="px-2 sm:px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-20 sm:w-auto">Date</th>
+                  <th className="px-2 sm:px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-32 sm:w-auto">Description</th>
+                  <th className="px-2 sm:px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-24 sm:w-auto hidden sm:table-cell">Category</th>
+                  <th className="px-2 sm:px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-20 sm:w-auto hidden md:table-cell">Source</th>
+                  <th className="px-2 sm:px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-20 sm:w-auto">Amount</th>
+                  <th className="px-2 sm:px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-16 sm:w-auto">Actions</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-slate-200">
@@ -342,23 +406,36 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
                   const isEditing = editingId === transaction.id;
                   return (
                     <tr key={transaction.id} className="hover:bg-slate-50">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
-                        {formatDate(new Date(transaction.date))}
+                      <td className="px-2 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-slate-900">
+                        <div className="sm:hidden">
+                          {formatDate(new Date(transaction.date)).split('/').join('/')}
+                        </div>
+                        <div className="hidden sm:block">
+                          {formatDate(new Date(transaction.date))}
+                        </div>
                       </td>
-                      <td className="px-6 py-4 text-sm text-slate-900 description-cell">
+                      <td className="px-2 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-slate-900">
                         {isEditing ? (
                           <Input
                             value={editForm.description || ""}
                             onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
-                            className="w-full"
+                            className="w-full text-xs sm:text-sm"
                           />
                         ) : (
-                          <div className="text-wrap-anywhere" title={transaction.description}>
-                            {transaction.description}
+                          <div className="overflow-hidden">
+                            <div className="font-medium truncate" title={transaction.description}>
+                              {transaction.description}
+                            </div>
+                            {/* Show category on mobile since it's hidden in table */}
+                            <div className="sm:hidden text-xs text-gray-500 mt-1">
+                              <Badge variant="secondary" className={`${getCategoryColor(transaction.category)} text-xs`}>
+                                {transaction.category}
+                              </Badge>
+                            </div>
                           </div>
                         )}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-2 sm:px-6 py-3 sm:py-4 whitespace-nowrap hidden sm:table-cell">
                         {isEditing ? (
                           <Select
                             value={editForm.category || ""}
@@ -381,9 +458,9 @@ export default function TransactionsTable({ limit, showFilters = false }: Transa
                           </Badge>
                         )}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-2 sm:px-6 py-3 sm:py-4 whitespace-nowrap hidden md:table-cell">
                         {transaction.source === 'plaid' ? (
-                          <Badge variant="secondary" className="bg-green-100 text-green-800">
+                          <Badge variant="secondary" className="bg-green-100 text-green-800 text-xs">
                             <Building2 className="w-3 h-3 mr-1" />
                             Bank Import
                           </Badge>

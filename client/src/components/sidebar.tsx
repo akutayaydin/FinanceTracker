@@ -54,6 +54,12 @@ const navigation = [
     description: "AI-generated personalized budgets" 
   },
   { 
+    name: "Bills & Subscriptions", 
+    href: "/bills", 
+    icon: Zap, 
+    description: "Recurring payments & subscriptions" 
+  },
+  { 
     name: "Upload Data", 
     href: "/upload", 
     icon: Upload, 

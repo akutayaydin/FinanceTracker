@@ -22,7 +22,7 @@ export const defaultCategories: CategoryDefinition[] = [
   { id: "gas", name: "Gas", ledgerType: "EXPENSE", keywords: ["SHELL", "CHEVRON", " 76 ", "ARCO", "EXXON", "GAS STATION"], color: "bg-red-100 text-red-800" },
   { id: "utilities", name: "Utilities", ledgerType: "EXPENSE", keywords: ["PG&E", "ELECTRIC", "WATER", "CONSERVICE"], color: "bg-yellow-100 text-yellow-800" },
   { id: "rent", name: "Rent", ledgerType: "EXPENSE", keywords: ["RENT", "LEASE"], color: "bg-purple-100 text-purple-800" },
-  { id: "subscriptions", name: "Subscriptions", ledgerType: "EXPENSE", keywords: ["NETFLIX", "HULU", "SPOTIFY", "SUBSCRIPTION"], color: "bg-pink-100 text-pink-800" },
+  { id: "subscriptions", name: "Subscriptions", ledgerType: "EXPENSE", keywords: ["NETFLIX", "HULU", "SPOTIFY", "SUBSCRIPTION", "HULUPLUS", "HLU*", "DISNEY+", "PRIME VIDEO", "HBO", "APPLE TV", "PARAMOUNT", "PEACOCK", "YOUTUBE PREMIUM", "APPLE MUSIC", "AMAZON MUSIC", "TIDAL", "PANDORA", "ICLOUD", "GOOGLE ONE", "DROPBOX", "ADOBE", "MICROSOFT 365", "OFFICE 365", "CANVA", "ZOOM", "SLACK", "NOTION", "EVERNOTE"], color: "bg-pink-100 text-pink-800" },
   { id: "insurance", name: "Insurance", ledgerType: "EXPENSE", keywords: ["INSURANCE", "GEICO"], color: "bg-indigo-100 text-indigo-800" },
   { id: "shopping", name: "Shopping", ledgerType: "EXPENSE", keywords: ["AMAZON", "TARGET", "WALMART"], color: "bg-cyan-100 text-cyan-800" },
 
@@ -60,9 +60,28 @@ export function classifyTransaction(description: string, amount: number): Catego
     return defaultCategories.find(c => c.id === "refund")!;
   }
   
-  // Check other categories by keywords
+  // Priority matching for subscriptions (exact patterns)
+  const subscriptionPatterns = [
+    "NETFLIX", "HLU*", "HULUPLUS", "HULU*", "SPOTIFY", "DISNEY+", "DISNEY PLUS",
+    "PRIME VIDEO", "HBO", "APPLE TV", "PARAMOUNT", "PEACOCK", "YOUTUBE PREMIUM",
+    "APPLE MUSIC", "AMAZON MUSIC", "TIDAL", "PANDORA", "ICLOUD", "GOOGLE ONE",
+    "DROPBOX", "ADOBE", "MICROSOFT 365", "OFFICE 365", "CANVA", "ZOOM",
+    "SLACK", "NOTION", "EVERNOTE"
+  ];
+  
+  if (subscriptionPatterns.some(pattern => upper.includes(pattern))) {
+    return defaultCategories.find(c => c.id === "subscriptions")!;
+  }
+  
+  // Check other categories by keywords with improved matching
   for (const category of defaultCategories) {
-    if (category.keywords.some(keyword => upper.includes(keyword))) {
+    if (category.id === "subscriptions") continue; // Already handled above
+    
+    if (category.keywords.some(keyword => {
+      // Exact match or word boundary match for better accuracy
+      return upper.includes(keyword) || upper.includes(` ${keyword} `) || 
+             upper.startsWith(`${keyword} `) || upper.endsWith(` ${keyword}`);
+    })) {
       return category;
     }
   }

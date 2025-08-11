@@ -108,7 +108,7 @@ export default function Landing() {
             </div>
           </div>
           
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-2 sm:space-x-4">
             <Button 
               variant="ghost" 
               className="hidden sm:flex text-gray-600 hover:text-gray-900"
@@ -116,19 +116,21 @@ export default function Landing() {
             >
               Features
             </Button>
+            {/* Mobile Sign In Button - Always Visible */}
             <Button 
               variant="outline"
               onClick={handleLogin} 
-              className="hidden sm:flex border-gray-300 text-gray-700 hover:bg-gray-50 px-4"
+              className="border-gray-300 text-gray-700 hover:bg-gray-50 px-3 sm:px-4 text-sm sm:text-base"
             >
               Sign In
             </Button>
             <Button 
               onClick={handleLogin} 
-              className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all duration-300 px-6"
+              className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all duration-300 px-4 sm:px-6 text-sm sm:text-base"
             >
-              <LogIn className="mr-2 h-4 w-4" />
-              Get Started Free
+              <LogIn className="mr-1 sm:mr-2 h-4 w-4" />
+              <span className="hidden sm:inline">Get Started Free</span>
+              <span className="sm:hidden">Start</span>
             </Button>
           </div>
         </div>
