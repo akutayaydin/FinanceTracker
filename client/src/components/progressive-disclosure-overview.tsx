@@ -486,9 +486,7 @@ export default function ProgressiveDisclosureOverview({ className }: Progressive
             </CollapsibleTrigger>
 
             <CollapsibleContent className="space-y-4 mt-4">
-              <div className="hidden">
-                <SyncDigest />
-              </div>
+              <SyncDigest />
             </CollapsibleContent>
           </Collapsible>
 
