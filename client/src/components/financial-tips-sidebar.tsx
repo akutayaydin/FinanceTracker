@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Progress } from "@/components/ui/progress";
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -15,7 +16,13 @@ import {
   Calendar,
   Target,
   ChevronRight,
-  X
+  X,
+  Heart,
+  Shield,
+  CheckCircle,
+  XCircle,
+  Clock,
+  Smartphone
 } from "lucide-react";
 
 interface FinancialTip {
@@ -39,13 +46,55 @@ interface FinancialTipsResponse {
   lastUpdated: string;
 }
 
+interface FinancialHealthData {
+  score: number;
+  grade: string;
+  factors: Array<{
+    name: string;
+    status: 'good' | 'warning' | 'critical';
+    message: string;
+  }>;
+}
+
+interface ReviewTransaction {
+  id: string;
+  merchant: string;
+  amount: string;
+  suggestedCategory: string;
+  confidence: number;
+}
+
 export default function FinancialTipsSidebar() {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [activeTab, setActiveTab] = useState<'daily' | 'weekly' | 'budget' | 'savings'>('daily');
+  const [isMobile, setIsMobile] = useState(false);
+  const [isMinimized, setIsMinimized] = useState(false);
+  const [activeTab, setActiveTab] = useState<'daily' | 'weekly' | 'budget' | 'savings' | 'health' | 'review'>('daily');
+
+  // Detect mobile device
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+      if (window.innerWidth < 768) {
+        setIsMinimized(true); // Start minimized on mobile
+      }
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   const { data: tips, isLoading } = useQuery<FinancialTipsResponse>({
     queryKey: ["/api/financial-tips"],
     refetchInterval: 1000 * 60 * 30, // Refresh every 30 minutes
+  });
+
+  const { data: healthData } = useQuery<FinancialHealthData>({
+    queryKey: ["/api/financial-health"],
+  });
+
+  const { data: reviewTransactions = [] } = useQuery<ReviewTransaction[]>({
+    queryKey: ["/api/transactions/review"],
   });
 
   const getTipIcon = (type: FinancialTip['type']) => {
@@ -93,6 +142,19 @@ export default function FinancialTipsSidebar() {
     }
   };
 
+  const getHealthStatusIcon = (status: string) => {
+    switch (status) {
+      case 'good':
+        return <CheckCircle className="h-4 w-4 text-green-500" />;
+      case 'warning':
+        return <AlertTriangle className="h-4 w-4 text-yellow-500" />;
+      case 'critical':
+        return <XCircle className="h-4 w-4 text-red-500" />;
+      default:
+        return <Clock className="h-4 w-4 text-gray-500" />;
+    }
+  };
+
   const formatAmount = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
@@ -102,8 +164,8 @@ export default function FinancialTipsSidebar() {
 
   if (isLoading) {
     return (
-      <div className="fixed right-4 top-20 z-40">
-        <Card className="w-80 shadow-lg border border-gray-200 dark:border-gray-700">
+      <div className={`fixed ${isMobile ? 'bottom-4 left-4 right-4' : 'right-4 top-20'} z-40`}>
+        <Card className={`shadow-lg border border-gray-200 dark:border-gray-700 ${isMobile ? 'w-full' : 'w-80'}`}>
           <CardContent className="p-4">
             <div className="animate-pulse">
               <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4 mb-2"></div>
@@ -115,26 +177,55 @@ export default function FinancialTipsSidebar() {
     );
   }
 
+  // Mobile minimized view
+  if (isMobile && isMinimized) {
+    return (
+      <div className="fixed bottom-4 right-4 z-40">
+        <Button
+          onClick={() => setIsMinimized(false)}
+          className="rounded-full w-14 h-14 shadow-lg bg-blue-500 hover:bg-blue-600 text-white"
+        >
+          <PiggyBank className="h-6 w-6" />
+        </Button>
+      </div>
+    );
+  }
+
   return (
-    <div className="fixed right-4 top-20 z-40">
+    <div className={`fixed ${isMobile ? 'bottom-0 left-0 right-0' : 'right-4 top-20'} z-40`}>
       <Card className={`shadow-lg border border-gray-200 dark:border-gray-700 transition-all duration-300 ${
-        isExpanded ? 'w-96' : 'w-80'
+        isMobile 
+          ? 'w-full rounded-t-xl rounded-b-none max-h-[70vh]' 
+          : isExpanded ? 'w-96' : 'w-80'
       }`}>
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <PiggyBank className="h-5 w-5 text-blue-500" />
-              <CardTitle className="text-lg">Financial Insights</CardTitle>
+              <CardTitle className={`${isMobile ? 'text-base' : 'text-lg'}`}>Financial Insights</CardTitle>
+              {isMobile && <Smartphone className="h-4 w-4 text-gray-400" />}
             </div>
             <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setIsExpanded(!isExpanded)}
-                className="h-6 w-6 p-0"
-              >
-                <ChevronRight className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
-              </Button>
+              {isMobile && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsMinimized(true)}
+                  className="h-6 w-6 p-0"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+              {!isMobile && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsExpanded(!isExpanded)}
+                  className="h-6 w-6 p-0"
+                >
+                  <ChevronRight className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                </Button>
+              )}
             </div>
           </div>
           
@@ -148,23 +239,26 @@ export default function FinancialTipsSidebar() {
 
         <CardContent className="pt-0">
           {/* Tab Navigation */}
-          <div className="flex gap-1 mb-4 p-1 bg-gray-100 dark:bg-gray-800 rounded-lg">
+          <div className={`grid gap-1 mb-4 p-1 bg-gray-100 dark:bg-gray-800 rounded-lg ${isMobile ? 'grid-cols-3' : 'grid-cols-2'}`}>
             {[
-              { key: 'daily', label: 'Daily', count: tips?.dailyInsights.length || 0 },
-              { key: 'weekly', label: 'Weekly', count: tips?.weeklyTrends.length || 0 },
-              { key: 'budget', label: 'Budget', count: tips?.budgetAlerts.length || 0 },
-              { key: 'savings', label: 'Save', count: tips?.savingsOpportunities.length || 0 },
+              { key: 'daily', label: isMobile ? 'Daily' : 'Daily', icon: Calendar, count: tips?.dailyInsights.length || 0 },
+              { key: 'weekly', label: isMobile ? 'Weekly' : 'Weekly', icon: TrendingUp, count: tips?.weeklyTrends.length || 0 },
+              { key: 'budget', label: isMobile ? 'Budget' : 'Budget', icon: Target, count: tips?.budgetAlerts.length || 0 },
+              { key: 'savings', label: isMobile ? 'Save' : 'Save', icon: PiggyBank, count: tips?.savingsOpportunities.length || 0 },
+              { key: 'health', label: isMobile ? 'Health' : 'Health', icon: Heart, count: healthData ? 1 : 0 },
+              { key: 'review', label: isMobile ? 'Review' : 'Review', icon: CheckCircle, count: reviewTransactions.length },
             ].map((tab) => (
               <Button
                 key={tab.key}
                 variant={activeTab === tab.key ? "default" : "ghost"}
                 size="sm"
                 onClick={() => setActiveTab(tab.key as any)}
-                className="flex-1 text-xs relative"
+                className={`flex items-center justify-center gap-1 text-xs relative ${isMobile ? 'flex-col p-2 h-auto' : 'flex-row'}`}
               >
-                {tab.label}
+                <tab.icon className="h-3 w-3" />
+                <span className={isMobile ? 'text-xs' : ''}>{tab.label}</span>
                 {tab.count > 0 && (
-                  <Badge variant="secondary" className="ml-1 text-xs px-1 min-w-0 h-4">
+                  <Badge variant="secondary" className={`text-xs px-1 min-w-0 h-4 ${isMobile ? 'absolute -top-1 -right-1' : 'ml-1'}`}>
                     {tab.count}
                   </Badge>
                 )}
@@ -172,11 +266,106 @@ export default function FinancialTipsSidebar() {
             ))}
           </div>
 
-          {/* Tips List */}
-          <ScrollArea className={`${isExpanded ? 'h-96' : 'h-80'}`}>
+          {/* Content based on active tab */}
+          <ScrollArea className={`${isMobile ? 'h-64' : isExpanded ? 'h-96' : 'h-80'}`}>
             <div className="space-y-3">
-              {getCurrentTips().length > 0 ? (
-                getCurrentTips().map((tip) => (
+              {/* Financial Health Score */}
+              {activeTab === 'health' && (
+                <div className="space-y-3">
+                  {healthData ? (
+                    <div className="space-y-3">
+                  <div className="p-4 rounded-lg border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800">
+                    <div className="flex items-center gap-3 mb-3">
+                      <Heart className="h-5 w-5 text-red-500" />
+                      <div>
+                        <h3 className="font-semibold text-sm">Financial Health Score</h3>
+                        <p className="text-xs text-gray-500">Grade: {healthData.grade}</p>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span>Score: {healthData.score}/100</span>
+                        <span className={`font-medium ${
+                          healthData.score >= 80 ? 'text-green-600' : 
+                          healthData.score >= 60 ? 'text-yellow-600' : 'text-red-600'
+                        }`}>
+                          {healthData.grade}
+                        </span>
+                      </div>
+                      <Progress value={healthData.score} className="h-2" />
+                    </div>
+                  </div>
+                  
+                  {healthData.factors.map((factor, index) => (
+                    <div key={index} className="p-3 rounded-lg border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800">
+                      <div className="flex items-start gap-3">
+                        {getHealthStatusIcon(factor.status)}
+                        <div className="flex-1">
+                          <h4 className="font-medium text-sm text-gray-900 dark:text-gray-100">
+                            {factor.name}
+                          </h4>
+                          <p className="text-xs text-gray-600 dark:text-gray-300 mt-1">
+                            {factor.message}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                      <Heart className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                      <p className="text-sm">Financial health score unavailable</p>
+                      <p className="text-xs mt-1">Add more transactions to see your score</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Transaction Review */}
+              {activeTab === 'review' && (
+                <div className="space-y-3">
+                  {reviewTransactions.length > 0 ? (
+                    reviewTransactions.map((transaction) => (
+                      <div key={transaction.id} className="p-3 rounded-lg border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800">
+                        <div className="flex items-start gap-3">
+                          <AlertTriangle className="h-4 w-4 text-yellow-500 mt-1" />
+                          <div className="flex-1">
+                            <h4 className="font-medium text-sm text-gray-900 dark:text-gray-100">
+                              Review: {transaction.merchant}
+                            </h4>
+                            <p className="text-xs text-gray-600 dark:text-gray-300 mb-2">
+                              Amount: {formatAmount(parseFloat(transaction.amount))}
+                            </p>
+                            <div className="flex items-center justify-between">
+                              <div className="text-xs">
+                                <span className="text-gray-500">Suggested: </span>
+                                <span className="font-medium">{transaction.suggestedCategory}</span>
+                                <span className="text-green-600 ml-1">({transaction.confidence}% confident)</span>
+                              </div>
+                              <Button variant="outline" size="sm" className="text-xs h-6 px-2">
+                                Review
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                      <CheckCircle className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                      <p className="text-sm">All transactions categorized</p>
+                      <p className="text-xs mt-1">Great job keeping up with your finances!</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Regular Tips */}
+              {activeTab !== 'health' && activeTab !== 'review' && (
+                <>
+                  {getCurrentTips().length > 0 ? (
+                    getCurrentTips().map((tip) => (
                   <div
                     key={tip.id}
                     className="p-3 rounded-lg border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
@@ -225,13 +414,15 @@ export default function FinancialTipsSidebar() {
                       </div>
                     </div>
                   </div>
-                ))
-              ) : (
-                <div className="text-center py-8 text-gray-500 dark:text-gray-400">
-                  <PiggyBank className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                  <p className="text-sm">No {activeTab} insights available</p>
-                  <p className="text-xs mt-1">Check back later for personalized tips</p>
-                </div>
+                    ))
+                  ) : (
+                    <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                      <PiggyBank className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                      <p className="text-sm">No {activeTab} insights available</p>
+                      <p className="text-xs mt-1">Check back later for personalized tips</p>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </ScrollArea>
