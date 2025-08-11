@@ -3,27 +3,11 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { 
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { 
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { 
-  AlertCircle,
+  AlertTriangle,
   CheckCircle,
   Clock,
   ArrowRight,
@@ -33,6 +17,7 @@ import {
 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/financial-utils";
 import { useToast } from "@/hooks/use-toast";
+import { formatCategoryDisplay, getCategoryDisplayName } from "@/lib/category-display";
 
 interface ReviewTransaction {
   transaction: {
@@ -57,6 +42,7 @@ interface ReviewTransaction {
 interface AdminCategory {
   id: string;
   name: string;
+  parentId?: string;
   color: string;
   ledgerType: string;
 }
@@ -69,15 +55,18 @@ export function TransactionReviewTray() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Get transactions needing review
+  // Get transactions needing review (limit to 3 for compact tray)
   const { data: reviewTransactions = [], isLoading: reviewLoading, refetch } = useQuery({
     queryKey: ["/api/transactions/review"],
   });
 
   // Get admin categories for the dropdown
-  const { data: adminCategories = [] } = useQuery({
+  const { data: adminCategories = [] } = useQuery<AdminCategory[]>({
     queryKey: ["/api/admin/categories"],
   });
+
+  // Limit to first 3 transactions for compact display
+  const lowConfidenceTransactions = reviewTransactions.slice(0, 3);
 
   // Apply category fix mutation
   const applyFixMutation = useMutation({
@@ -108,11 +97,12 @@ export function TransactionReviewTray() {
       setSelectedTransaction(null);
       setSelectedCategoryId("");
       setSubcategoryName("");
+      refetch();
     },
     onError: (error) => {
       toast({
-        title: "Update Failed",
-        description: "Failed to update transaction category. Please try again.",
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to update category",
         variant: "destructive",
       });
     },
@@ -135,227 +125,177 @@ export function TransactionReviewTray() {
     });
   };
 
-  const openDetailedDialog = (transaction: ReviewTransaction) => {
-    setSelectedTransaction(transaction);
-    setSelectedCategoryId(transaction.adminCategory?.id || "");
-    setSubcategoryName("");
-    setIsDialogOpen(true);
-  };
+  const parentCategories = adminCategories.filter(cat => !cat.parentId);
 
   if (reviewLoading) {
     return (
-      <Card>
-        <CardContent className="p-6">
-          <div className="flex items-center justify-center">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-orange-600"></div>
-            <span className="ml-2 text-sm text-gray-600">Loading transactions...</span>
+      <Card className="border-l-4 border-l-amber-500">
+        <CardContent className="p-4">
+          <div className="flex items-center gap-3">
+            <Clock className="h-5 w-5 text-amber-600" />
+            <span>Checking for transactions to review...</span>
           </div>
         </CardContent>
       </Card>
     );
   }
 
-  if (reviewTransactions.length === 0) {
+  if (lowConfidenceTransactions.length === 0) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-green-700">
-            <CheckCircle className="h-5 w-5" />
-            All Set!
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-gray-600">
-            No transactions need review. All your transactions are properly categorized.
-          </p>
+      <Card className="border-l-4 border-l-green-500">
+        <CardContent className="p-4">
+          <div className="flex items-center gap-3">
+            <CheckCircle className="h-5 w-5 text-green-600" />
+            <div>
+              <p className="font-medium">All Categories Look Good!</p>
+              <p className="text-sm text-gray-600">No transactions need review right now.</p>
+            </div>
+          </div>
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <>
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 text-orange-600" />
-              Review New Transactions
-            </CardTitle>
-            <Badge variant="secondary" className="bg-orange-100 text-orange-800">
-              {reviewTransactions.length} items
-            </Badge>
-          </div>
-          <p className="text-sm text-gray-600">
-            These transactions have low-confidence categories. One tap to fix and create your personal preferences.
-          </p>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {reviewTransactions.slice(0, 5).map((item: ReviewTransaction) => (
-            <div
-              key={item.transaction.id}
-              className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border"
-            >
+    <Card className="border-l-4 border-l-amber-500">
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2">
+          <AlertTriangle className="h-5 w-5 text-amber-600" />
+          Review New Transactions
+          <Badge variant="secondary">{reviewTransactions.length}</Badge>
+        </CardTitle>
+        <p className="text-sm text-gray-600">
+          Some transactions have low-confidence categorizations that could use your attention.
+        </p>
+      </CardHeader>
+      
+      <CardContent className="pt-0">
+        <div className="space-y-3">
+          {lowConfidenceTransactions.map((item: ReviewTransaction) => (
+            <div key={item.transaction.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="font-medium text-sm truncate">
-                    {item.transaction.merchant || item.transaction.description}
-                  </span>
+                  <p className="font-medium truncate">{item.transaction.description}</p>
                   <Badge variant="outline" className="text-xs">
-                    {Math.round(parseFloat(item.meta.confidence) * 100)}% confidence
+                    {Math.round(parseFloat(item.meta.confidence) * 100)}%
                   </Badge>
                 </div>
-                <div className="flex items-center justify-between text-xs text-gray-600">
-                  <span>{formatDate(item.transaction.date)}</span>
-                  <span className="font-medium">
-                    {formatCurrency(parseFloat(item.transaction.amount))}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1 mt-1">
-                  <div 
-                    className="w-2 h-2 rounded-full"
-                    style={{ backgroundColor: item.adminCategory?.color || "#6B7280" }}
-                  />
-                  <span className="text-xs text-gray-600">
-                    {item.transaction.category}
+                <div className="flex items-center gap-3 text-sm text-gray-600">
+                  <span>{formatCurrency(parseFloat(item.transaction.amount))}</span>
+                  <span className="flex items-center gap-1">
+                    <Tag className="h-3 w-3" />
+                    {getCategoryDisplayName(item.adminCategory.id, adminCategories)}
                   </span>
                 </div>
               </div>
               
               <div className="flex items-center gap-2 ml-3">
-                {/* Quick fix buttons for common categories */}
-                {adminCategories
-                  .filter((cat: AdminCategory) => 
-                    ['Groceries', 'Dining & Coffee', 'Transportation', 'Bills & Utilities'].includes(cat.name)
-                  )
-                  .slice(0, 2)
-                  .map((category: AdminCategory) => (
-                    <Button
-                      key={category.id}
-                      size="sm"
-                      variant="outline"
-                      className="text-xs h-7 px-2"
-                      onClick={() => handleQuickFix(item, category.id)}
-                      disabled={applyFixMutation.isPending}
-                    >
-                      {category.name.split(' ')[0]}
-                    </Button>
-                  ))}
+                {/* Quick fix for most common category */}
+                {parentCategories[0] && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleQuickFix(item, parentCategories[0].id)}
+                    disabled={applyFixMutation.isPending}
+                    className="text-xs"
+                  >
+                    <Zap className="h-3 w-3 mr-1" />
+                    {parentCategories[0].name}
+                  </Button>
+                )}
                 
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 px-2"
-                  onClick={() => openDetailedDialog(item)}
-                >
-                  <Tag className="h-3 w-3" />
-                </Button>
+                {/* Custom fix dialog */}
+                <Dialog open={isDialogOpen && selectedTransaction?.transaction.id === item.transaction.id} 
+                        onOpenChange={(open) => {
+                          setIsDialogOpen(open);
+                          if (open) {
+                            setSelectedTransaction(item);
+                            setSelectedCategoryId(item.adminCategory.id);
+                          } else {
+                            setSelectedTransaction(null);
+                            setSelectedCategoryId("");
+                            setSubcategoryName("");
+                          }
+                        }}>
+                  <DialogTrigger asChild>
+                    <Button size="sm" variant="default" className="text-xs">
+                      <Plus className="h-3 w-3 mr-1" />
+                      Fix
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-md">
+                    <DialogHeader>
+                      <DialogTitle>Fix Category</DialogTitle>
+                    </DialogHeader>
+                    
+                    <div className="space-y-4">
+                      <div className="p-3 bg-gray-50 rounded-lg">
+                        <p className="font-medium">{item.transaction.description}</p>
+                        <p className="text-sm text-gray-600">
+                          {formatCurrency(parseFloat(item.transaction.amount))}
+                        </p>
+                      </div>
+                      
+                      <div>
+                        <label className="text-sm font-medium mb-2 block">Select Category</label>
+                        <Select value={selectedCategoryId} onValueChange={setSelectedCategoryId}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Choose category" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {parentCategories.map((category) => (
+                              <SelectItem key={category.id} value={category.id}>
+                                {category.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      
+                      <div>
+                        <label className="text-sm font-medium mb-2 block">
+                          Subcategory (Optional)
+                        </label>
+                        <Input
+                          placeholder="e.g., Coffee shops, Gas stations..."
+                          value={subcategoryName}
+                          onChange={(e) => setSubcategoryName(e.target.value)}
+                        />
+                        <p className="text-xs text-gray-500 mt-1">
+                          This will be saved as your preference for similar merchants
+                        </p>
+                      </div>
+                      
+                      <div className="flex justify-end gap-2">
+                        <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+                          Cancel
+                        </Button>
+                        <Button 
+                          onClick={handleDetailedFix}
+                          disabled={!selectedCategoryId || applyFixMutation.isPending}
+                        >
+                          {applyFixMutation.isPending ? "Applying..." : "Apply"}
+                        </Button>
+                      </div>
+                    </div>
+                  </DialogContent>
+                </Dialog>
               </div>
             </div>
           ))}
-          
-          {reviewTransactions.length > 5 && (
-            <div className="text-center pt-2">
-              <Button variant="ghost" size="sm" onClick={() => refetch()}>
-                View {reviewTransactions.length - 5} more transactions
+        </div>
+        
+        {reviewTransactions.length > 3 && (
+          <div className="mt-3 pt-3 border-t">
+            <Button asChild size="sm" variant="outline" className="w-full">
+              <a href="/transactions?tab=review">
+                View All {reviewTransactions.length} Transactions
                 <ArrowRight className="h-3 w-3 ml-1" />
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Detailed categorization dialog */}
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>Fix Transaction Category</DialogTitle>
-            <DialogDescription>
-              Choose the correct category and optionally add a subcategory for better organization.
-            </DialogDescription>
-          </DialogHeader>
-          
-          {selectedTransaction && (
-            <div className="space-y-4">
-              {/* Transaction details */}
-              <div className="p-3 bg-gray-50 rounded-lg">
-                <div className="font-medium text-sm mb-1">
-                  {selectedTransaction.transaction.merchant || selectedTransaction.transaction.description}
-                </div>
-                <div className="flex justify-between text-xs text-gray-600">
-                  <span>{formatDate(selectedTransaction.transaction.date)}</span>
-                  <span className="font-medium">
-                    {formatCurrency(parseFloat(selectedTransaction.transaction.amount))}
-                  </span>
-                </div>
-              </div>
-
-              {/* Category selection */}
-              <div className="space-y-2">
-                <Label htmlFor="category">Category</Label>
-                <Select value={selectedCategoryId} onValueChange={setSelectedCategoryId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {adminCategories
-                      .filter((cat: AdminCategory) => cat.ledgerType === 'EXPENSE')
-                      .map((category: AdminCategory) => (
-                        <SelectItem key={category.id} value={category.id}>
-                          <div className="flex items-center gap-2">
-                            <div 
-                              className="w-3 h-3 rounded-full"
-                              style={{ backgroundColor: category.color }}
-                            />
-                            {category.name}
-                          </div>
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Optional subcategory */}
-              <div className="space-y-2">
-                <Label htmlFor="subcategory">
-                  Subcategory <span className="text-gray-500">(optional)</span>
-                </Label>
-                <Input
-                  id="subcategory"
-                  placeholder="e.g., Coffee shops, Gas stations"
-                  value={subcategoryName}
-                  onChange={(e) => setSubcategoryName(e.target.value)}
-                />
-                <p className="text-xs text-gray-500">
-                  Create a personal subcategory that will be saved for similar merchants.
-                </p>
-              </div>
-            </div>
-          )}
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
-              Cancel
+              </a>
             </Button>
-            <Button 
-              onClick={handleDetailedFix}
-              disabled={!selectedCategoryId || applyFixMutation.isPending}
-            >
-              {applyFixMutation.isPending ? (
-                <>
-                  <Clock className="h-4 w-4 mr-2 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Zap className="h-4 w-4 mr-2" />
-                  Apply & Save Preference
-                </>
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

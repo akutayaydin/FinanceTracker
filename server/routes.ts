@@ -890,6 +890,135 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Create admin category
+  app.post("/api/admin/categories", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ error: "User not authenticated" });
+      }
+
+      const { adminCategories } = await import("@shared/schema");
+      const { eq } = await import("drizzle-orm");
+      
+      // Check if user is admin
+      const user = await storage.getUser(userId);
+      if (!user?.isAdmin) {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+
+      const { name, description, parentId, color = "#3B82F6" } = req.body;
+      if (!name) {
+        return res.status(400).json({ error: "Category name is required" });
+      }
+
+      // Get next sort order
+      const existingCategories = await db.select().from(adminCategories);
+      const nextSortOrder = Math.max(...existingCategories.map(c => c.sortOrder), 0) + 1;
+
+      const [newCategory] = await db
+        .insert(adminCategories)
+        .values({
+          name,
+          description,
+          parentId: parentId || null,
+          color,
+          sortOrder: nextSortOrder,
+          isActive: true,
+        })
+        .returning();
+
+      res.json(newCategory);
+    } catch (error) {
+      console.error("Error creating admin category:", error);
+      res.status(500).json({ error: "Failed to create category" });
+    }
+  });
+
+  // Update admin category
+  app.patch("/api/admin/categories/:id", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ error: "User not authenticated" });
+      }
+
+      const { adminCategories } = await import("@shared/schema");
+      const { eq } = await import("drizzle-orm");
+      
+      // Check if user is admin
+      const user = await storage.getUser(userId);
+      if (!user?.isAdmin) {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+
+      const { id } = req.params;
+      const updates = req.body;
+
+      const [updatedCategory] = await db
+        .update(adminCategories)
+        .set({ ...updates, updatedAt: new Date() })
+        .where(eq(adminCategories.id, id))
+        .returning();
+
+      if (!updatedCategory) {
+        return res.status(404).json({ error: "Category not found" });
+      }
+
+      res.json(updatedCategory);
+    } catch (error) {
+      console.error("Error updating admin category:", error);
+      res.status(500).json({ error: "Failed to update category" });
+    }
+  });
+
+  // Delete admin category
+  app.delete("/api/admin/categories/:id", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ error: "User not authenticated" });
+      }
+
+      const { adminCategories } = await import("@shared/schema");
+      const { eq } = await import("drizzle-orm");
+      
+      // Check if user is admin
+      const user = await storage.getUser(userId);
+      if (!user?.isAdmin) {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+
+      const { id } = req.params;
+
+      // Check if category has subcategories
+      const subcategories = await db
+        .select()
+        .from(adminCategories)
+        .where(eq(adminCategories.parentId, id));
+
+      if (subcategories.length > 0) {
+        return res.status(400).json({ 
+          error: "Cannot delete category with subcategories. Delete subcategories first." 
+        });
+      }
+
+      const [deletedCategory] = await db
+        .delete(adminCategories)
+        .where(eq(adminCategories.id, id))
+        .returning();
+
+      if (!deletedCategory) {
+        return res.status(404).json({ error: "Category not found" });
+      }
+
+      res.json({ success: true, deletedCategory });
+    } catch (error) {
+      console.error("Error deleting admin category:", error);
+      res.status(500).json({ error: "Failed to delete category" });
+    }
+  });
+
   // Get transactions needing review
   app.get("/api/transactions/review", isAuthenticated, async (req, res) => {
     try {

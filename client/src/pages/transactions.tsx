@@ -2,8 +2,9 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { List, Filter, Search, Download, Upload, Plus } from "lucide-react";
+import { List, Filter, Search, Download, Upload, Plus, AlertTriangle } from "lucide-react";
 import TransactionsTable from "@/components/transactions-table";
+import { FullTransactionReviewWorkflow } from "@/components/full-transaction-review-workflow";
 import { useQuery } from "@tanstack/react-query";
 
 export default function TransactionsPage() {
@@ -42,11 +43,16 @@ export default function TransactionsPage() {
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="all" className="flex items-center justify-center gap-2">
             <List className="h-4 w-4" />
             <span className="sm:hidden">All</span>
             <span className="hidden sm:inline">All Transactions</span>
+          </TabsTrigger>
+          <TabsTrigger value="review" className="flex items-center justify-center gap-2">
+            <AlertTriangle className="h-4 w-4" />
+            <span className="sm:hidden">Review</span>
+            <span className="hidden sm:inline">Review Categories</span>
           </TabsTrigger>
           <TabsTrigger value="search" className="flex items-center justify-center gap-2">
             <Search className="h-4 w-4" />
@@ -75,6 +81,10 @@ export default function TransactionsPage() {
               <TransactionsTable showFilters={true} />
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="review" className="space-y-6">
+          <FullTransactionReviewWorkflow />
         </TabsContent>
 
         <TabsContent value="search" className="space-y-6">

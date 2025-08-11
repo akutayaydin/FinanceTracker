@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { formatCategoryDisplay, getCategoryDisplayName } from "@/lib/category-display";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search, Download, TrendingUp, TrendingDown, Edit3, Save, X, Trash2, Building2, Upload } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/financial-utils";

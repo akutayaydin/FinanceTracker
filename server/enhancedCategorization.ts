@@ -16,7 +16,7 @@ const CONFIDENCE_THRESHOLDS = {
   HIGH: 0.8,      // User override or exact merchant match
   MEDIUM: 0.6,    // Partial merchant match or strong keyword match
   LOW: 0.3,       // Weak keyword match
-  REVIEW: 0.5     // Below this threshold needs review
+  REVIEW: 0.70    // Below this threshold needs review
 } as const;
 
 // Enhanced categorization result

@@ -24,6 +24,7 @@ import MobileTopNav from "@/components/mobile-top-nav";
 import { OnboardingWizard } from "@/components/onboarding-wizard";
 import { SetupReminderBanner } from "@/components/setup-reminder-banner";
 import AdminPanel from "@/pages/admin";
+import { lazy } from "react";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -83,6 +84,7 @@ function Router() {
             <Route path="/health" component={HealthPage} />
             <Route path="/settings" component={Settings} />
             <Route path="/admin" component={AdminPanel} />
+            <Route path="/admin/categories" component={lazy(() => import("@/pages/admin-categories"))} />
             <Route component={NotFound} />
           </Switch>
         </div>

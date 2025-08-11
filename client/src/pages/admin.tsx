@@ -188,6 +188,22 @@ export default function AdminPanel() {
         </Card>
       </div>
 
+      {/* Quick Actions */}
+      <div className="mb-8">
+        <h2 className="text-xl font-semibold mb-4">Quick Actions</h2>
+        <div className="flex flex-wrap gap-4">
+          <Button asChild>
+            <a href="/admin/categories">Manage Categories</a>
+          </Button>
+          <Button asChild>
+            <a href="/settings">System Settings</a>
+          </Button>
+          <Button asChild>
+            <a href="/reports">View Reports</a>
+          </Button>
+        </div>
+      </div>
+
       {/* User Management */}
       <Card>
         <CardHeader>
