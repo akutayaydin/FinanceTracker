@@ -26,7 +26,7 @@ export default function AdminCategories() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [newCategory, setNewCategory] = useState({ name: "", description: "", parentId: "", color: "#3B82F6" });
+  const [newCategory, setNewCategory] = useState({ name: "", description: "", parentId: "", color: "#3B82F6", ledgerType: "EXPENSE" });
   const [showCreateDialog, setShowCreateDialog] = useState(false);
 
   const { data: categories = [], isLoading } = useQuery<AdminCategory[]>({
@@ -34,7 +34,7 @@ export default function AdminCategories() {
   });
 
   const createMutation = useMutation({
-    mutationFn: async (category: { name: string; description?: string; parentId?: string; color?: string }) => {
+    mutationFn: async (category: { name: string; description?: string; parentId?: string; color?: string; ledgerType: string }) => {
       const response = await fetch("/api/admin/categories", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -46,7 +46,7 @@ export default function AdminCategories() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/categories"] });
       setShowCreateDialog(false);
-      setNewCategory({ name: "", description: "", parentId: "", color: "#3B82F6" });
+      setNewCategory({ name: "", description: "", parentId: "", color: "#3B82F6", ledgerType: "EXPENSE" });
       toast({ title: "Success", description: "Category created successfully" });
     },
     onError: () => {
@@ -150,6 +150,19 @@ export default function AdminCategories() {
                 value={newCategory.description}
                 onChange={(e) => setNewCategory({ ...newCategory, description: e.target.value })}
               />
+              <Select value={newCategory.ledgerType} onValueChange={(value) => setNewCategory({ ...newCategory, ledgerType: value })}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select ledger type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="EXPENSE">Expense</SelectItem>
+                  <SelectItem value="INCOME">Income</SelectItem>
+                  <SelectItem value="TRANSFER">Transfer</SelectItem>
+                  <SelectItem value="DEBT_PRINCIPAL">Debt Principal</SelectItem>
+                  <SelectItem value="DEBT_INTEREST">Debt Interest</SelectItem>
+                  <SelectItem value="ADJUSTMENT">Adjustment</SelectItem>
+                </SelectContent>
+              </Select>
               <Select value={newCategory.parentId || "none"} onValueChange={(value) => setNewCategory({ ...newCategory, parentId: value === "none" ? null : value })}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select parent category (optional)" />
