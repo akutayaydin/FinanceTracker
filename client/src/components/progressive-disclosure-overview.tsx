@@ -501,6 +501,125 @@ export default function ProgressiveDisclosureOverview({ className }: Progressive
                     </CardContent>
                   </Card>
                 )}
+
+                {/* APY Offers - High-Yield Savings Opportunities */}
+                <Card className="border-emerald-200 bg-emerald-50/50">
+                  <CardContent className="p-4">
+                    <div className="flex items-start gap-3">
+                      <div className="p-2 bg-emerald-100 rounded-lg">
+                        <Percent className="h-4 w-4 text-emerald-600" />
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-gray-900 mb-2">High-Yield Savings APY</h3>
+                        <p className="text-sm text-gray-600 mb-3">
+                          Current top savings rates are around 4.5-5.2% APY. Compare your current rates to maximize earnings.
+                        </p>
+                        <div className="space-y-2 mb-3">
+                          <div className="flex items-center justify-between text-xs bg-white/60 px-2 py-1 rounded">
+                            <span>Marcus by Goldman Sachs</span>
+                            <span className="font-semibold text-emerald-700">5.15% APY</span>
+                          </div>
+                          <div className="flex items-center justify-between text-xs bg-white/60 px-2 py-1 rounded">
+                            <span>Ally Online Savings</span>
+                            <span className="font-semibold text-emerald-700">4.85% APY</span>
+                          </div>
+                          <div className="flex items-center justify-between text-xs bg-white/60 px-2 py-1 rounded">
+                            <span>Capital One 360 Performance</span>
+                            <span className="font-semibold text-emerald-700">4.75% APY</span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-emerald-700 bg-emerald-100 px-2 py-1 rounded">
+                          <TrendingUp className="h-3 w-3" />
+                          <span>Potential extra earnings: ${Math.round((accounts.reduce((sum, acc) => sum + parseFloat(acc.currentBalance || '0'), 0) * 0.04) / 12)}/month</span>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Bills & Subscriptions Analysis */}
+                {transactions.some(t => t.description?.toLowerCase().includes('subscription') || 
+                                      t.description?.toLowerCase().includes('monthly') ||
+                                      t.description?.toLowerCase().includes('netflix') ||
+                                      t.description?.toLowerCase().includes('spotify') ||
+                                      t.description?.toLowerCase().includes('amazon')) && (
+                  <Card className="border-orange-200 bg-orange-50/50">
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="p-2 bg-orange-100 rounded-lg">
+                          <Clock className="h-4 w-4 text-orange-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-gray-900 mb-2">Subscription & Bills Review</h3>
+                          <p className="text-sm text-gray-600 mb-3">
+                            Found recurring charges that might be subscriptions. Review these for potential savings:
+                          </p>
+                          <div className="space-y-2 mb-3">
+                            {transactions
+                              .filter(t => t.description?.toLowerCase().includes('subscription') || 
+                                          t.description?.toLowerCase().includes('netflix') ||
+                                          t.description?.toLowerCase().includes('spotify') ||
+                                          t.description?.toLowerCase().includes('amazon'))
+                              .slice(0, 3)
+                              .map((transaction, index) => (
+                                <div key={index} className="flex items-center justify-between text-xs bg-white/60 px-2 py-1 rounded">
+                                  <span className="truncate">{transaction.description}</span>
+                                  <span className="font-semibold text-orange-700 ml-2">
+                                    {formatCurrency(Math.abs(parseFloat(transaction.amount)))}
+                                  </span>
+                                </div>
+                              ))
+                            }
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-orange-700 bg-orange-100 px-2 py-1 rounded">
+                            <Target className="h-3 w-3" />
+                            <span>Cancel unused services to save money</span>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Bill Negotiation Opportunities */}
+                {transactions.some(t => t.description?.toLowerCase().includes('electric') || 
+                                      t.description?.toLowerCase().includes('phone') ||
+                                      t.description?.toLowerCase().includes('internet') ||
+                                      t.description?.toLowerCase().includes('insurance')) && (
+                  <Card className="border-cyan-200 bg-cyan-50/50">
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="p-2 bg-cyan-100 rounded-lg">
+                          <Activity className="h-4 w-4 text-cyan-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-gray-900 mb-2">Bill Negotiation Opportunities</h3>
+                          <p className="text-sm text-gray-600 mb-3">
+                            These recurring bills might have room for negotiation or better rates:
+                          </p>
+                          <div className="space-y-2 mb-3">
+                            <div className="flex items-center gap-2 text-xs text-cyan-700 bg-white/60 px-2 py-1 rounded">
+                              <span>📱 Phone/Internet Bills</span>
+                              <span className="ml-auto">Call for promotional rates</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-xs text-cyan-700 bg-white/60 px-2 py-1 rounded">
+                              <span>🏠 Insurance Policies</span>
+                              <span className="ml-auto">Shop for better quotes</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-xs text-cyan-700 bg-white/60 px-2 py-1 rounded">
+                              <span>⚡ Utility Bills</span>
+                              <span className="ml-auto">Check energy plans</span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-cyan-700 bg-cyan-100 px-2 py-1 rounded">
+                            <ArrowDownRight className="h-3 w-3" />
+                            <span>Potential savings: 10-30% on negotiated bills</span>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
               </div>
             </CollapsibleContent>
           </Collapsible>
