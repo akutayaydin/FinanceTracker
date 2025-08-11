@@ -26,7 +26,8 @@ import {
   User,
   Mail,
   Shield,
-  Activity
+  Activity,
+  Tag
 } from "lucide-react";
 
 const navigation = [
