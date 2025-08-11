@@ -21,13 +21,28 @@ import {
 import TransactionsTable from "@/components/transactions-table";
 import { formatCurrency, formatDate } from "@/lib/financial-utils";
 
-interface BillSubscription {
+interface Bill {
   id: string;
   name: string;
   amount: number;
-  frequency: 'monthly' | 'yearly' | 'quarterly';
+  dueDate: string;
   category: string;
-  nextDue: string;
+  payee: string;
+  isEssential: boolean;
+  isVariable: boolean;
+  status: 'pending' | 'paid' | 'overdue';
+  autoDetected?: boolean;
+}
+
+interface Subscription {
+  id: string;
+  name: string;
+  amount: number;
+  frequency: 'monthly' | 'yearly' | 'quarterly' | 'weekly';
+  category: string;
+  nextRenewal: string;
+  isOptional: boolean;
+  lastUsed?: string;
   status: 'active' | 'cancelled' | 'paused';
   autoDetected?: boolean;
 }
@@ -58,9 +73,9 @@ export default function BillsPage() {
     queryKey: ["/api/budgets"],
   });
 
-  // Auto-detect subscriptions from transactions
-  const detectSubscriptions = (): BillSubscription[] => {
-    if (!Array.isArray(transactions)) return [];
+  // Auto-detect bills and subscriptions from transactions
+  const detectBillsAndSubscriptions = () => {
+    if (!Array.isArray(transactions)) return { bills: [], subscriptions: [] };
 
     // Look for recurring/bill-like transactions across all categories
     const subscriptionTransactions = transactions.filter((tx: any) => 
@@ -126,22 +141,55 @@ export default function BillsPage() {
         else if (frequency === 'quarterly') nextDue.setMonth(nextDue.getMonth() + 3);
         else nextDue.setFullYear(nextDue.getFullYear() + 1);
 
-        return {
-          id: `auto-${normalizedDesc.replace(/\s/g, '-')}`,
-          name: latestTx.description,
-          amount: avgAmount,
-          frequency,
-          category: latestTx.category,
-          nextDue: nextDue.toISOString(),
-          status: 'active' as const,
-          autoDetected: true
-        };
+        // Determine if it's a bill or subscription based on keywords and category
+        const isBill = latestTx.category === 'Utilities' || 
+                      latestTx.category === 'Insurance' || 
+                      latestTx.category === 'Rent' ||
+                      normalizedDesc.includes('insurance') ||
+                      normalizedDesc.includes('utility') ||
+                      normalizedDesc.includes('rent');
+
+        if (isBill) {
+          return {
+            type: 'bill',
+            data: {
+              id: `bill-${normalizedDesc.replace(/\s/g, '-')}`,
+              name: latestTx.description,
+              amount: avgAmount,
+              dueDate: nextDue.toISOString(),
+              category: latestTx.category,
+              payee: latestTx.merchant || latestTx.description,
+              isEssential: true,
+              isVariable: latestTx.category === 'Utilities',
+              status: 'paid' as const,
+              autoDetected: true
+            }
+          };
+        } else {
+          return {
+            type: 'subscription',
+            data: {
+              id: `sub-${normalizedDesc.replace(/\s/g, '-')}`,
+              name: latestTx.description,
+              amount: avgAmount,
+              frequency,
+              category: latestTx.category,
+              nextRenewal: nextDue.toISOString(),
+              isOptional: true,
+              status: 'active' as const,
+              autoDetected: true
+            }
+          };
+        }
       });
 
-    return recurringPayments;
+    const bills = recurringPayments.filter(item => item.type === 'bill').map(item => item.data);
+    const subscriptions = recurringPayments.filter(item => item.type === 'subscription').map(item => item.data);
+
+    return { bills, subscriptions };
   };
 
-  const detectedSubscriptions = detectSubscriptions();
+  const { bills: detectedBills, subscriptions: detectedSubscriptions } = detectBillsAndSubscriptions();
 
   // Get all bill-related transactions for the transactions tab
   const subscriptionTransactions = Array.isArray(transactions) ? transactions.filter((tx: any) => 
@@ -173,6 +221,9 @@ export default function BillsPage() {
     if (sub.frequency === 'yearly') return sum + (sub.amount / 12);
     return sum;
   }, 0);
+
+  // Calculate bill metrics
+  const totalBillsAmount = detectedBills.reduce((sum, bill) => sum + bill.amount, 0);
 
   const annualTotal = monthlyTotal * 12;
 

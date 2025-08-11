@@ -13,7 +13,7 @@ import Upload from "@/pages/upload";
 import Dashboard from "@/pages/dashboard";
 import Transactions from "@/pages/transactions";
 import Budgets from "@/pages/budgets";
-import Bills from "@/pages/bills";
+import Bills from "@/pages/bills-simple";
 import Goals from "@/pages/goals";
 import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
