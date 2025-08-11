@@ -7,7 +7,7 @@ import ProgressiveDisclosureOverview from "@/components/progressive-disclosure-o
 import MobileOptimizedDeepAnalytics from "@/components/mobile-optimized-deep-analytics";
 import TransactionsTable from "@/components/transactions-table";
 import FinancialReports from "@/components/financial-reports";
-import { FinancialHealthSnapshot } from "@/components/financial-health-snapshot";
+import { FinancialHealthScore } from "@/components/financial-health-score";
 import { useQuery } from "@tanstack/react-query";
 
 export default function Dashboard() {
@@ -77,7 +77,7 @@ export default function Dashboard() {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
-          <FinancialHealthSnapshot />
+          <FinancialHealthScore />
           <ProgressiveDisclosureOverview />
         </TabsContent>
 
