@@ -144,8 +144,8 @@ export function FinancialHealthSnapshot() {
     const metrics: HealthMetric[] = [
       {
         category: "Cash Flow",
-        score: cashFlow > 0 ? (cashFlow > income * 0.2 ? 100 : 70) : 20,
-        status: cashFlow > 0 ? (cashFlow > income * 0.2 ? 'excellent' : 'good') : 'poor',
+        score: cashFlow > 0 ? (cashFlow > currentIncome * 0.2 ? 100 : 70) : 20,
+        status: cashFlow > 0 ? (cashFlow > currentIncome * 0.2 ? 'excellent' : 'good') : 'poor',
         description: cashFlow > 0 ? "Positive cash flow" : "Negative cash flow",
         recommendation: cashFlow <= 0 ? "Review expenses and increase income" : undefined
       },
