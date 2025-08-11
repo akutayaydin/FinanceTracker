@@ -908,9 +908,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Admin access required" });
       }
 
-      const { name, description, parentId, color = "#3B82F6" } = req.body;
+      const { name, description, parentId, color = "#3B82F6", ledgerType } = req.body;
       if (!name) {
         return res.status(400).json({ error: "Category name is required" });
+      }
+      if (!ledgerType) {
+        return res.status(400).json({ error: "Ledger type is required" });
       }
 
       // Get next sort order
@@ -921,6 +924,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .insert(adminCategories)
         .values({
           name,
+          ledgerType,
           description,
           parentId: parentId || null,
           color,
