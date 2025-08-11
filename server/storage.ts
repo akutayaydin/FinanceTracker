@@ -697,3 +697,15 @@ export class DatabaseStorage implements IStorage {
 }
 
 export const storage = new DatabaseStorage();
+
+// Extend storage interface for admin categories
+storage.getAdminCategories = async function() {
+  const { adminCategories } = await import("@shared/schema");
+  const { eq } = await import("drizzle-orm");
+  
+  return await db
+    .select()
+    .from(adminCategories)
+    .where(eq(adminCategories.isActive, true))
+    .orderBy(adminCategories.sortOrder);
+};

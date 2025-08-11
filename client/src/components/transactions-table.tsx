@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Download, TrendingUp, TrendingDown, Edit3, Save, X, Trash2, Building2, Upload, Wand2 } from "lucide-react";
+import { Search, Download, TrendingUp, TrendingDown, Edit3, Save, X, Trash2, Building2, Upload } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/financial-utils";
 import { useToast } from "@/hooks/use-toast";
 import { defaultCategories, getLedgerTypeColor, getLedgerTypeLabel } from "@/lib/transaction-classifier";
@@ -105,28 +105,7 @@ export default function TransactionsTable({ limit, showFilters = false, filterBy
     },
   });
 
-  const recategorizeMutation = useMutation({
-    mutationFn: async () => {
-      const response = await fetch("/api/transactions/recategorize", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-      });
-      if (!response.ok) throw new Error("Failed to recategorize transactions");
-      return response.json();
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/analytics/summary"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/analytics/categories"] });
-      toast({ 
-        title: "Success", 
-        description: `Re-categorized ${data.updatedCount} transactions with smart AI matching` 
-      });
-    },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to recategorize transactions", variant: "destructive" });
-    },
-  });
+
 
   const bulkDeleteManualMutation = useMutation({
     mutationFn: async () => {
@@ -345,14 +324,7 @@ export default function TransactionsTable({ limit, showFilters = false, filterBy
                 </SelectContent>
               </Select>
               
-              <Button 
-                variant="outline" 
-                onClick={() => recategorizeMutation.mutate()}
-                disabled={recategorizeMutation.isPending}
-              >
-                <Wand2 className="w-4 h-4 mr-2" />
-                {recategorizeMutation.isPending ? "Categorizing..." : "Smart Categorize"}
-              </Button>
+
               <Button 
                 variant="outline" 
                 onClick={handleBulkDeleteManual}

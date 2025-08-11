@@ -37,6 +37,14 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Seed admin categories on startup
+  try {
+    const { seedAdminCategories } = await import("./seedAdminCategories");
+    await seedAdminCategories();
+  } catch (error) {
+    console.error("Failed to seed admin categories:", error);
+  }
+  
   const server = await registerRoutes(app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {

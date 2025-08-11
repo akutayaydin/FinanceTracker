@@ -8,6 +8,7 @@ import MobileOptimizedDeepAnalytics from "@/components/mobile-optimized-deep-ana
 import TransactionsTable from "@/components/transactions-table";
 import FinancialReports from "@/components/financial-reports";
 import { FinancialHealthScore } from "@/components/financial-health-score";
+import { TransactionReviewTray } from "@/components/transaction-review-tray";
 import { useQuery } from "@tanstack/react-query";
 
 export default function Dashboard() {
@@ -77,6 +78,7 @@ export default function Dashboard() {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
+          {hasData && <TransactionReviewTray />}
           <FinancialHealthScore />
           <ProgressiveDisclosureOverview />
         </TabsContent>

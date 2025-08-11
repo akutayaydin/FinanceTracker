@@ -55,6 +55,33 @@ export const transactions = pgTable("transactions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Admin-controlled main categories
+export const adminCategories = pgTable("admin_categories", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  ledgerType: text("ledger_type", { 
+    enum: ["INCOME", "EXPENSE", "TRANSFER", "DEBT_PRINCIPAL", "DEBT_INTEREST", "ADJUSTMENT"] 
+  }).notNull(),
+  color: text("color").notNull(),
+  isActive: boolean("is_active").default(true),
+  sortOrder: integer("sort_order").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// User-specific merchant overrides and subcategories
+export const userMerchantOverrides = pgTable("user_merchant_overrides", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  merchantName: text("merchant_name").notNull(),
+  parentCategoryId: varchar("parent_category_id").notNull(), // references admin_categories
+  subcategoryName: text("subcategory_name"), // optional user-defined subcategory
+  confidence: decimal("confidence", { precision: 3, scale: 2 }).default("1.00"), // 1.0 for user overrides
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Legacy categories table (kept for backward compatibility)
 export const categories = pgTable("categories", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
@@ -65,6 +92,20 @@ export const categories = pgTable("categories", {
   isDefault: text("is_default").default("false"), // for system-provided categories
   userId: varchar("user_id"), // null for system categories
   createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Transaction categorization metadata
+export const transactionCategorizationMeta = pgTable("transaction_categorization_meta", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  transactionId: varchar("transaction_id").notNull(),
+  adminCategoryId: varchar("admin_category_id"),
+  userMerchantOverrideId: varchar("user_merchant_override_id"),
+  confidence: decimal("confidence", { precision: 3, scale: 2 }),
+  categorizedBy: varchar("categorized_by", { length: 20 }).default("system"), // system, user, admin
+  needsReview: boolean("needs_review").default(false), // for low-confidence transactions
+  reviewedAt: timestamp("reviewed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const budgets = pgTable("budgets", {
@@ -158,6 +199,24 @@ export const insertCategorySchema = createInsertSchema(categories).omit({
   id: true,
 });
 
+export const insertAdminCategorySchema = createInsertSchema(adminCategories).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertUserMerchantOverrideSchema = createInsertSchema(userMerchantOverrides).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertTransactionCategorizationMetaSchema = createInsertSchema(transactionCategorizationMeta).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
@@ -174,6 +233,12 @@ export type InsertAccount = z.infer<typeof insertAccountSchema>;
 export type Account = typeof accounts.$inferSelect;
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
 export type Transaction = typeof transactions.$inferSelect;
+export type InsertAdminCategory = z.infer<typeof insertAdminCategorySchema>;
+export type AdminCategory = typeof adminCategories.$inferSelect;
+export type InsertUserMerchantOverride = z.infer<typeof insertUserMerchantOverrideSchema>;
+export type UserMerchantOverride = typeof userMerchantOverrides.$inferSelect;
+export type InsertTransactionCategorizationMeta = z.infer<typeof insertTransactionCategorizationMetaSchema>;
+export type TransactionCategorizationMeta = typeof transactionCategorizationMeta.$inferSelect;
 export type InsertCategory = z.infer<typeof insertCategorySchema>;
 export type Category = typeof categories.$inferSelect;
 export type InsertBudget = z.infer<typeof insertBudgetSchema>;

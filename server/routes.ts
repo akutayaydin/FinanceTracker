@@ -877,19 +877,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Smart categorization endpoints
-  app.post("/api/transactions/:id/categorize", isAuthenticated, async (req, res) => {
+  // Enhanced categorization endpoints
+  
+  // Get admin categories
+  app.get("/api/admin/categories", async (req, res) => {
     try {
-      const { autoCategorizeTransaction } = await import("./categorization");
-      const category = await autoCategorizeTransaction(req.params.id);
-      res.json({ category, success: true });
+      const categories = await storage.getAdminCategories();
+      res.json(categories);
     } catch (error) {
-      console.error("Auto-categorization error:", error);
-      res.status(500).json({ error: "Failed to categorize transaction" });
+      console.error("Error fetching admin categories:", error);
+      res.status(500).json({ error: "Failed to fetch categories" });
     }
   });
 
-  // Auto-categorize all user transactions
+  // Get transactions needing review
+  app.get("/api/transactions/review", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ error: "User not authenticated" });
+      }
+
+      const { getTransactionsNeedingReview } = await import("./enhancedCategorization");
+      const reviewTransactions = await getTransactionsNeedingReview(userId);
+      res.json(reviewTransactions);
+    } catch (error) {
+      console.error("Error getting review transactions:", error);
+      res.status(500).json({ error: "Failed to get review transactions" });
+    }
+  });
+
+  // Apply category fix (creates user override)
+  app.post("/api/transactions/apply-category-fix", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ error: "User not authenticated" });
+      }
+
+      const { transactionId, adminCategoryId, subcategoryName } = req.body;
+      const { applyUserCategoryFix } = await import("./enhancedCategorization");
+      
+      const result = await applyUserCategoryFix(
+        userId,
+        transactionId,
+        adminCategoryId,
+        subcategoryName
+      );
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Error applying category fix:", error);
+      res.status(500).json({ error: "Failed to apply category fix" });
+    }
+  });
+
+  // Enhanced bulk categorization
   app.post("/api/transactions/bulk-categorize", isAuthenticated, async (req, res) => {
     try {
       const userId = req.user?.claims?.sub;
@@ -897,8 +940,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "User not authenticated" });
       }
 
-      const { autoCategorizeUserTransactions } = await import("./categorization");
-      const result = await autoCategorizeUserTransactions(userId);
+      const { bulkCategorizeUserTransactions } = await import("./enhancedCategorization");
+      const result = await bulkCategorizeUserTransactions(userId);
       res.json(result);
     } catch (error) {
       console.error("Bulk categorization error:", error);
@@ -906,16 +949,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get category suggestions for a transaction
-  app.post("/api/categorization/suggest", async (req, res) => {
+  // Seed admin categories (admin only)
+  app.post("/api/admin/seed-categories", isAuthenticated, isAdmin, async (req, res) => {
     try {
-      const { description, merchant } = req.body;
-      const { getCategorySuggestions } = await import("./categorization");
-      const suggestions = getCategorySuggestions(description, merchant);
-      res.json(suggestions);
+      const { seedAdminCategories } = await import("./seedAdminCategories");
+      const result = await seedAdminCategories();
+      res.json({ success: true, message: "Admin categories seeded successfully", result });
     } catch (error) {
-      console.error("Category suggestion error:", error);
-      res.status(500).json({ error: "Failed to get category suggestions" });
+      console.error("Error seeding admin categories:", error);
+      res.status(500).json({ error: "Failed to seed admin categories" });
     }
   });
 
