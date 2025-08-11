@@ -120,7 +120,7 @@ async function generateDailyInsights(userTransactions: any[], categories: any[],
     return acc;
   }, {} as Record<string, number>);
 
-  const frequentMerchants = Object.entries(merchantCounts).filter(([_, count]) => count > 1);
+  const frequentMerchants = Object.entries(merchantCounts).filter(([_, count]) => (count as number) > 1);
   if (frequentMerchants.length > 0) {
     const [topMerchant, count] = frequentMerchants[0];
     tips.push({
@@ -191,7 +191,7 @@ async function generateWeeklyTrends(userTransactions: any[], categories: any[], 
     }, {} as Record<string, number>);
 
   const topCategory = Object.entries(categorySpending)
-    .sort(([,a], [,b]) => b - a)[0];
+    .sort(([,a], [,b]) => (b as number) - (a as number))[0];
 
   if (topCategory && topCategory[1] > 0) {
     const [categoryName, amount] = topCategory;
@@ -205,7 +205,7 @@ async function generateWeeklyTrends(userTransactions: any[], categories: any[], 
       actionable: percentage > 40,
       priority: percentage > 50 ? 'high' : 'low',
       category: 'Category Analysis',
-      amount: amount,
+      amount: amount as number,
       percentage: percentage,
       createdAt: new Date().toISOString(),
     });
@@ -269,14 +269,28 @@ async function generateSavingsOpportunities(userTransactions: any[], categories:
   const currentMonthEnd = endOfMonth(currentMonthStart);
   const lastMonthEnd = endOfMonth(lastMonthStart);
 
-  // Subscription analysis
-  const subscriptionKeywords = ['subscription', 'netflix', 'spotify', 'amazon prime', 'apple', 'google', 'monthly', 'annual'];
+  // Always include high-yield savings opportunity if user has transactions
+  if (userTransactions.length > 0) {
+    tips.push({
+      id: `savings-apy-${currentMonthStart.getTime()}`,
+      type: 'opportunity',
+      title: "High-Yield Savings Opportunity",
+      description: `Current high-yield savings accounts offer up to 5.15% APY. Compare your current savings rates to maximize your earnings potential.`,
+      actionable: true,
+      priority: 'medium',
+      category: 'Investment & Savings',
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  // Subscription analysis (lowered threshold for better detection)
+  const subscriptionKeywords = ['subscription', 'netflix', 'spotify', 'amazon', 'apple', 'google', 'monthly', 'annual', 'prime', 'disney', 'hulu', 'adobe'];
   const potentialSubscriptions = userTransactions.filter(t => {
     const description = (t.description || '').toLowerCase();
     const merchant = (t.merchant || '').toLowerCase();
     return subscriptionKeywords.some(keyword => 
       description.includes(keyword) || merchant.includes(keyword)
-    );
+    ) && t.type === 'expense';
   });
 
   if (potentialSubscriptions.length > 0) {
@@ -285,54 +299,125 @@ async function generateSavingsOpportunities(userTransactions: any[], categories:
         const date = new Date(t.date);
         return date >= currentMonthStart && date <= currentMonthEnd;
       })
-      .reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0);
+      .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount || '0')), 0);
 
-    if (monthlySubscriptionCost > 50) {
+    // Lower threshold to catch smaller subscription spends
+    if (monthlySubscriptionCost > 10) {
       tips.push({
         id: `savings-subscriptions-${currentMonthStart.getTime()}`,
         type: 'opportunity',
         title: "Subscription Review Opportunity",
-        description: `You're spending approximately ${formatAmount(monthlySubscriptionCost)} monthly on subscriptions. Review your subscriptions to identify potential savings.`,
+        description: `You're spending approximately ${formatAmount(monthlySubscriptionCost)} monthly on subscriptions. Review and cancel unused services to save money.`,
         actionable: true,
         priority: 'medium',
-        category: 'Savings Opportunity',
+        category: 'Subscription Management',
         amount: monthlySubscriptionCost,
         createdAt: new Date().toISOString(),
       });
     }
   }
 
-  // Dining out analysis
-  const diningTransactions = userTransactions.filter(t => {
+  // Dining and food analysis (broader categories)
+  const foodTransactions = userTransactions.filter(t => {
     const category = (t.category || '').toLowerCase();
     const merchant = (t.merchant || '').toLowerCase();
-    return category.includes('dining') || 
+    const description = (t.description || '').toLowerCase();
+    return (category.includes('dining') || 
            category.includes('restaurant') || 
            category.includes('food') ||
            merchant.includes('restaurant') ||
            merchant.includes('cafe') ||
            merchant.includes('starbucks') ||
-           merchant.includes('mcdonald');
+           merchant.includes('mcdonald') ||
+           merchant.includes('subway') ||
+           merchant.includes('chipotle') ||
+           description.includes('restaurant') ||
+           description.includes('food')) && t.type === 'expense';
   });
 
-  const currentMonthDining = diningTransactions
+  const currentMonthFood = foodTransactions
     .filter(t => {
       const date = new Date(t.date);
       return date >= currentMonthStart && date <= currentMonthEnd;
     })
-    .reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0);
+    .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount || '0')), 0);
 
-  if (currentMonthDining > 200) {
-    const potentialSavings = currentMonthDining * 0.3; // Assume 30% savings potential
+  // Lower threshold for food spending analysis
+  if (currentMonthFood > 50) {
+    const potentialSavings = currentMonthFood * 0.25; // Assume 25% savings potential
     tips.push({
-      id: `savings-dining-${currentMonthStart.getTime()}`,
+      id: `savings-food-${currentMonthStart.getTime()}`,
       type: 'opportunity',
-      title: "Dining Out Savings Potential",
-      description: `You've spent ${formatAmount(currentMonthDining)} on dining this month. Consider meal planning to potentially save ${formatAmount(potentialSavings)}.`,
+      title: "Food Spending Optimization",
+      description: `You've spent ${formatAmount(currentMonthFood)} on food and dining this month. Meal planning could potentially save ${formatAmount(potentialSavings)}.`,
       actionable: true,
       priority: 'medium',
-      category: 'Savings Opportunity',
+      category: 'Lifestyle Savings',
       amount: potentialSavings,
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  // Bill negotiation opportunities - detect utility/service payments
+  const billKeywords = ['electric', 'gas', 'water', 'phone', 'internet', 'cable', 'insurance', 'cell', 'utility'];
+  const billTransactions = userTransactions.filter(t => {
+    const description = (t.description || '').toLowerCase();
+    const merchant = (t.merchant || '').toLowerCase();
+    return billKeywords.some(keyword => 
+      description.includes(keyword) || merchant.includes(keyword)
+    ) && t.type === 'expense';
+  });
+
+  if (billTransactions.length > 0) {
+    const monthlyBills = billTransactions
+      .filter(t => {
+        const date = new Date(t.date);
+        return date >= currentMonthStart && date <= currentMonthEnd;
+      })
+      .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount || '0')), 0);
+
+    if (monthlyBills > 100) {
+      tips.push({
+        id: `savings-bills-${currentMonthStart.getTime()}`,
+        type: 'opportunity',
+        title: "Bill Negotiation Opportunity",
+        description: `You have ${formatAmount(monthlyBills)} in monthly bills. Contact providers to negotiate better rates - many offer promotional pricing for existing customers.`,
+        actionable: true,
+        priority: 'medium',
+        category: 'Bill Optimization',
+        amount: monthlyBills * 0.15, // Assume 15% potential savings
+        createdAt: new Date().toISOString(),
+      });
+    }
+  }
+
+  // Cash flow optimization - if user has positive balance trends
+  const currentMonthExpenses = userTransactions
+    .filter(t => {
+      const date = new Date(t.date);
+      return date >= currentMonthStart && date <= currentMonthEnd && t.type === 'expense';
+    })
+    .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount || '0')), 0);
+
+  const currentMonthIncome = userTransactions
+    .filter(t => {
+      const date = new Date(t.date);
+      return date >= currentMonthStart && date <= currentMonthEnd && t.type === 'income';
+    })
+    .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount || '0')), 0);
+
+  const netCashFlow = currentMonthIncome - currentMonthExpenses;
+
+  if (netCashFlow > 500) {
+    tips.push({
+      id: `savings-cashflow-${currentMonthStart.getTime()}`,
+      type: 'opportunity',
+      title: "Excess Cash Flow Opportunity",
+      description: `You have ${formatAmount(netCashFlow)} in positive cash flow this month. Consider automating savings or investing this surplus to build wealth.`,
+      actionable: true,
+      priority: 'high',
+      category: 'Wealth Building',
+      amount: netCashFlow,
       createdAt: new Date().toISOString(),
     });
   }
