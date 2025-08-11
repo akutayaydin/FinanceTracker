@@ -1043,7 +1043,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           adminCategory: {
             id: adminCategories.id,
             name: adminCategories.name,
-            parentId: adminCategories.parentId,
+            ledgerType: adminCategories.ledgerType,
             color: adminCategories.color,
           }
         })
