@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { transactions, budgets, goals, users, categories, institutions, accounts } from "@shared/schema";
+import { transactions, budgets, goals, users, categories, institutions, accounts, subscriptionPlans } from "@shared/schema";
 import { eq, and, gte, lte, like, or } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import type { 
@@ -17,6 +17,8 @@ export interface IStorage {
   upsertUser(user: UpsertUser): Promise<User>;
   updateUser(userId: string, updates: Partial<InsertUser>): Promise<User>;
   updateUserOnboarding(userId: string, completed: boolean): Promise<User>;
+  updateUserStripeInfo(userId: string, stripeCustomerId: string, stripeSubscriptionId?: string): Promise<User>;
+  updateUserSubscription(userId: string, subscriptionData: Partial<Pick<User, 'subscriptionStatus' | 'subscriptionPlan' | 'subscriptionEndsAt' | 'trialEndsAt'>>): Promise<User>;
   
   // Admin methods
   getAdminStats(): Promise<{
@@ -91,6 +93,10 @@ export interface IStorage {
 
   // Database initialization
   initializeDefaultCategories(): Promise<void>;
+  
+  // Subscription methods
+  getSubscriptionPlans(): Promise<any[]>;
+  getSubscriptionPlan(id: string): Promise<any | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -693,6 +699,58 @@ export class DatabaseStorage implements IStorage {
         updatedAt: new Date()
       })
       .where(eq(users.id, userId));
+  }
+
+  async updateUserStripeInfo(userId: string, stripeCustomerId: string, stripeSubscriptionId?: string): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ 
+        stripeCustomerId,
+        stripeSubscriptionId,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    
+    if (!user) {
+      throw new Error("User not found");
+    }
+    
+    return user;
+  }
+
+  async updateUserSubscription(userId: string, subscriptionData: Partial<Pick<User, 'subscriptionStatus' | 'subscriptionPlan' | 'subscriptionEndsAt' | 'trialEndsAt'>>): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ 
+        ...subscriptionData,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    
+    if (!user) {
+      throw new Error("User not found");
+    }
+    
+    return user;
+  }
+
+  async getSubscriptionPlans(): Promise<any[]> {
+    return await db
+      .select()
+      .from(subscriptionPlans)
+      .where(eq(subscriptionPlans.isActive, true))
+      .orderBy(subscriptionPlans.sortOrder);
+  }
+
+  async getSubscriptionPlan(id: string): Promise<any | undefined> {
+    const [plan] = await db
+      .select()
+      .from(subscriptionPlans)
+      .where(and(eq(subscriptionPlans.id, id), eq(subscriptionPlans.isActive, true)));
+    
+    return plan || undefined;
   }
 }
 

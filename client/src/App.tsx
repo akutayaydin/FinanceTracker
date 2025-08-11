@@ -19,6 +19,9 @@ import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
 import HealthPage from "@/pages/health";
 import { AccountsPage } from "@/pages/accounts";
+import SubscriptionPlans from "@/pages/subscription-plans";
+import SubscriptionSuccess from "@/pages/subscription-success";
+import Billing from "@/pages/billing";
 import Sidebar from "@/components/sidebar";
 import MobileTopNav from "@/components/mobile-top-nav";
 import { OnboardingWizard } from "@/components/onboarding-wizard";
@@ -86,6 +89,9 @@ function Router() {
             <Route path="/reports" component={Reports} />
             <Route path="/health" component={HealthPage} />
             <Route path="/settings" component={Settings} />
+            <Route path="/subscription/plans" component={SubscriptionPlans} />
+            <Route path="/subscription/success" component={SubscriptionSuccess} />
+            <Route path="/billing" component={Billing} />
             <Route path="/admin" component={AdminPanel} />
             <Route path="/admin/categories">
               <Suspense fallback={<div className="p-8 text-center">Loading...</div>}>

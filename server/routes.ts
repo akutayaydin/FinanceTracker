@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertTransactionSchema, insertBudgetSchema, insertGoalSchema, transactionFiltersSchema, insertInstitutionSchema, insertAccountSchema, transactions, budgets, accounts, adminCategories } from "@shared/schema";
+import Stripe from "stripe";
 import { z, ZodError } from "zod";
 import { and, count, desc, eq, gte, ilike, lte, or, sql } from "drizzle-orm";
 import { db } from "./db";
@@ -11,6 +12,14 @@ import { db } from "./db";
 function getUserId(req: any): string | null {
   return req.user?.claims?.sub || null;
 }
+
+// Initialize Stripe
+if (!process.env.STRIPE_SECRET_KEY) {
+  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
+}
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+  apiVersion: "2024-11-20.acacia",
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication
@@ -1348,6 +1357,338 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error calculating financial health:", error);
       res.status(500).json({ error: "Failed to calculate financial health" });
+    }
+  });
+
+  // ========================================
+  // SUBSCRIPTION & BILLING ROUTES
+  // ========================================
+
+  // Get subscription plans
+  app.get('/api/subscription/plans', async (req, res) => {
+    try {
+      const plans = await storage.getSubscriptionPlans();
+      
+      // Parse features from JSON strings
+      const plansWithFeatures = plans.map(plan => ({
+        ...plan,
+        features: typeof plan.features === 'string' ? JSON.parse(plan.features) : plan.features
+      }));
+      
+      res.json(plansWithFeatures);
+    } catch (error) {
+      console.error("Error fetching subscription plans:", error);
+      res.status(500).json({ error: "Failed to fetch subscription plans" });
+    }
+  });
+
+  // Get current user subscription status
+  app.get('/api/subscription/status', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const now = new Date();
+      const isTrialActive = user.trialEndsAt && new Date(user.trialEndsAt) > now;
+      const isSubscriptionActive = user.subscriptionStatus === 'active' && 
+        (!user.subscriptionEndsAt || new Date(user.subscriptionEndsAt) > now);
+
+      res.json({
+        subscriptionPlan: user.subscriptionPlan || 'free',
+        subscriptionStatus: user.subscriptionStatus || 'free',
+        isTrialActive,
+        trialEndsAt: user.trialEndsAt,
+        isSubscriptionActive: isSubscriptionActive || isTrialActive,
+        subscriptionEndsAt: user.subscriptionEndsAt,
+        stripeCustomerId: user.stripeCustomerId,
+        hasStripeSubscription: !!user.stripeSubscriptionId
+      });
+    } catch (error) {
+      console.error("Error fetching subscription status:", error);
+      res.status(500).json({ error: "Failed to fetch subscription status" });
+    }
+  });
+
+  // Create subscription checkout session
+  app.post('/api/subscription/checkout', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { planId } = req.body;
+      if (!planId) {
+        return res.status(400).json({ error: "Plan ID is required" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const plan = await storage.getSubscriptionPlan(planId);
+      if (!plan) {
+        return res.status(404).json({ error: "Plan not found" });
+      }
+
+      // Create or retrieve Stripe customer
+      let customerId = user.stripeCustomerId;
+      
+      if (!customerId) {
+        const customer = await stripe.customers.create({
+          email: user.email,
+          name: user.username,
+          metadata: {
+            userId: userId
+          }
+        });
+        customerId = customer.id;
+        
+        // Update user with Stripe customer ID
+        await storage.updateUserStripeInfo(userId, customerId);
+      }
+
+      // Create checkout session
+      const session = await stripe.checkout.sessions.create({
+        customer: customerId,
+        payment_method_types: ['card'],
+        line_items: [
+          {
+            price_data: {
+              currency: plan.currency.toLowerCase(),
+              product_data: {
+                name: `${plan.name} Plan`,
+                description: plan.description,
+              },
+              unit_amount: Math.round(parseFloat(plan.price) * 100),
+              recurring: {
+                interval: plan.interval,
+              },
+            },
+            quantity: 1,
+          },
+        ],
+        mode: 'subscription',
+        success_url: `${req.headers.origin}/subscription/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${req.headers.origin}/subscription/plans`,
+        metadata: {
+          userId: userId,
+          planId: planId
+        },
+        subscription_data: {
+          trial_period_days: plan.trialDays || 0,
+          metadata: {
+            userId: userId,
+            planId: planId
+          }
+        }
+      });
+
+      res.json({ 
+        sessionId: session.id,
+        url: session.url 
+      });
+    } catch (error) {
+      console.error("Error creating checkout session:", error);
+      res.status(500).json({ error: "Failed to create checkout session" });
+    }
+  });
+
+  // Handle successful checkout (verify session)
+  app.post('/api/subscription/verify', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { sessionId } = req.body;
+      if (!sessionId) {
+        return res.status(400).json({ error: "Session ID is required" });
+      }
+
+      // Retrieve the session from Stripe
+      const session = await stripe.checkout.sessions.retrieve(sessionId);
+      
+      if (session.metadata?.userId !== userId) {
+        return res.status(403).json({ error: "Unauthorized session" });
+      }
+
+      if (session.payment_status === 'paid') {
+        const subscription = await stripe.subscriptions.retrieve(session.subscription as string);
+        const planId = session.metadata?.planId;
+        
+        if (planId) {
+          const plan = await storage.getSubscriptionPlan(planId);
+          
+          if (plan) {
+            // Calculate trial and subscription end dates
+            const now = new Date();
+            const trialEnd = subscription.trial_end ? new Date(subscription.trial_end * 1000) : null;
+            const subscriptionEnd = new Date(subscription.current_period_end * 1000);
+
+            // Update user subscription
+            await storage.updateUserStripeInfo(userId, session.customer as string, subscription.id);
+            await storage.updateUserSubscription(userId, {
+              subscriptionPlan: plan.name.toLowerCase(),
+              subscriptionStatus: subscription.status as any,
+              trialEndsAt: trialEnd,
+              subscriptionEndsAt: subscriptionEnd
+            });
+          }
+        }
+      }
+
+      res.json({ 
+        success: true,
+        status: session.payment_status 
+      });
+    } catch (error) {
+      console.error("Error verifying checkout session:", error);
+      res.status(500).json({ error: "Failed to verify checkout session" });
+    }
+  });
+
+  // Cancel subscription
+  app.post('/api/subscription/cancel', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user || !user.stripeSubscriptionId) {
+        return res.status(404).json({ error: "No active subscription found" });
+      }
+
+      // Cancel at period end (user retains access until end of billing period)
+      const subscription = await stripe.subscriptions.update(user.stripeSubscriptionId, {
+        cancel_at_period_end: true
+      });
+
+      // Update user subscription status
+      await storage.updateUserSubscription(userId, {
+        subscriptionStatus: 'cancel_at_period_end' as any,
+        subscriptionEndsAt: new Date(subscription.current_period_end * 1000)
+      });
+
+      res.json({ 
+        success: true,
+        message: "Subscription will be cancelled at the end of the billing period",
+        endsAt: new Date(subscription.current_period_end * 1000)
+      });
+    } catch (error) {
+      console.error("Error canceling subscription:", error);
+      res.status(500).json({ error: "Failed to cancel subscription" });
+    }
+  });
+
+  // Reactivate cancelled subscription
+  app.post('/api/subscription/reactivate', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user || !user.stripeSubscriptionId) {
+        return res.status(404).json({ error: "No subscription found" });
+      }
+
+      // Remove the cancellation
+      const subscription = await stripe.subscriptions.update(user.stripeSubscriptionId, {
+        cancel_at_period_end: false
+      });
+
+      // Update user subscription status
+      await storage.updateUserSubscription(userId, {
+        subscriptionStatus: subscription.status as any,
+        subscriptionEndsAt: new Date(subscription.current_period_end * 1000)
+      });
+
+      res.json({ 
+        success: true,
+        message: "Subscription reactivated successfully"
+      });
+    } catch (error) {
+      console.error("Error reactivating subscription:", error);
+      res.status(500).json({ error: "Failed to reactivate subscription" });
+    }
+  });
+
+  // Stripe webhook for handling subscription events
+  app.post('/api/webhook/stripe', async (req, res) => {
+    const sig = req.headers['stripe-signature'];
+    
+    if (!process.env.STRIPE_WEBHOOK_SECRET) {
+      console.log('Stripe webhook secret not configured');
+      return res.status(400).send('Webhook secret not configured');
+    }
+
+    let event;
+
+    try {
+      event = stripe.webhooks.constructEvent(req.body, sig as string, process.env.STRIPE_WEBHOOK_SECRET);
+    } catch (err: any) {
+      console.log(`Webhook signature verification failed:`, err.message);
+      return res.status(400).send(`Webhook Error: ${err.message}`);
+    }
+
+    try {
+      switch (event.type) {
+        case 'customer.subscription.created':
+        case 'customer.subscription.updated':
+        case 'customer.subscription.deleted':
+          const subscription = event.data.object as Stripe.Subscription;
+          const userId = subscription.metadata.userId;
+          
+          if (userId) {
+            let status = subscription.status;
+            const subscriptionEnd = new Date(subscription.current_period_end * 1000);
+            
+            if (event.type === 'customer.subscription.deleted') {
+              status = 'cancelled';
+            }
+            
+            await storage.updateUserSubscription(userId, {
+              subscriptionStatus: status as any,
+              subscriptionEndsAt: subscriptionEnd
+            });
+          }
+          break;
+
+        case 'invoice.payment_succeeded':
+          // Handle successful payments
+          console.log('Payment succeeded for subscription');
+          break;
+
+        case 'invoice.payment_failed':
+          // Handle failed payments
+          const invoice = event.data.object as Stripe.Invoice;
+          const customerId = invoice.customer as string;
+          
+          // You could notify the user or update subscription status
+          console.log('Payment failed for customer:', customerId);
+          break;
+
+        default:
+          console.log(`Unhandled event type ${event.type}`);
+      }
+
+      res.json({ received: true });
+    } catch (error) {
+      console.error('Error processing webhook:', error);
+      res.status(500).json({ error: 'Failed to process webhook' });
     }
   });
 

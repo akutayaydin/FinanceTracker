@@ -45,6 +45,14 @@ app.use((req, res, next) => {
     console.error("Failed to seed admin categories:", error);
   }
   
+  // Seed subscription plans on startup
+  try {
+    const { seedSubscriptionPlans } = await import("./seedSubscriptionPlans");
+    await seedSubscriptionPlans();
+  } catch (error) {
+    console.error("Failed to seed subscription plans:", error);
+  }
+  
   const server = await registerRoutes(app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {

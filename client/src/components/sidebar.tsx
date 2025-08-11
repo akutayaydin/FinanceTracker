@@ -19,6 +19,7 @@ import {
   X,
   Building,
   CreditCard,
+  DollarSign,
   Zap,
   Home,
   ArrowRight,
@@ -46,7 +47,7 @@ const navigation = [
   { 
     name: "Transactions", 
     href: "/transactions", 
-    icon: CreditCard, 
+    icon: DollarSign, 
     description: "All transactions & categorization"
   },
   { 
@@ -90,6 +91,12 @@ const navigation = [
     href: "/reports", 
     icon: FileText, 
     description: "Detailed analytics & exports" 
+  },
+  { 
+    name: "Billing", 
+    href: "/billing", 
+    icon: CreditCard, 
+    description: "Subscription & payment settings" 
   },
   { 
     name: "Settings", 
