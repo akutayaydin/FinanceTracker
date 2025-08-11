@@ -17,6 +17,7 @@ import Bills from "@/pages/bills-simple";
 import Goals from "@/pages/goals";
 import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
+import HealthPage from "@/pages/health";
 import { AccountsPage } from "@/pages/accounts";
 import Sidebar from "@/components/sidebar";
 import MobileTopNav from "@/components/mobile-top-nav";
@@ -79,6 +80,7 @@ function Router() {
             <Route path="/bills" component={Bills} />
             <Route path="/goals" component={Goals} />
             <Route path="/reports" component={Reports} />
+            <Route path="/health" component={HealthPage} />
             <Route path="/settings" component={Settings} />
             <Route path="/admin" component={AdminPanel} />
             <Route component={NotFound} />

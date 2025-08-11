@@ -25,7 +25,8 @@ import {
   RefreshCw,
   User,
   Mail,
-  Shield
+  Shield,
+  Activity
 } from "lucide-react";
 
 const navigation = [
@@ -58,6 +59,12 @@ const navigation = [
     href: "/bills", 
     icon: Zap, 
     description: "Recurring payments & subscriptions" 
+  },
+  { 
+    name: "Financial Health", 
+    href: "/health", 
+    icon: Activity, 
+    description: "Complete financial wellness analysis" 
   },
   { 
     name: "Upload Data", 
