@@ -287,13 +287,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get all categories (protected route)
   app.get("/api/categories", isAuthenticated, async (req, res) => {
     try {
-      const { TransactionCategorizer } = await import('../shared/categories');
-      const categorizer = new TransactionCategorizer();
-      const allCategories = categorizer.getAllCategories();
+      // Updated categories with smart categorization system
+      const categories = [
+        "Bills & Utilities", "Bills & Insurance", "Bills & Government", 
+        "Subscriptions", "Groceries", "Dining & Coffee", "Transportation", 
+        "Travel", "Shopping & Retail", "Pharmacy & Health", "Finance & Payments", 
+        "Fitness", "Education & Learning", "Hosting/DevOps", "Income", "Other"
+      ];
       
       // Return both database categories and new taxonomy categories
       const dbCategories = await storage.getCategories();
-      const combinedCategories = Array.from(new Set([...dbCategories.map(c => c.name), ...allCategories]));
+      const combinedCategories = Array.from(new Set([...dbCategories.map(c => c.name), ...categories]));
       
       res.json(combinedCategories.map(name => ({ name })));
     } catch (error) {
@@ -870,6 +874,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ message: "Failed to update admin status" });
+    }
+  });
+
+  // Smart categorization endpoints
+  app.post("/api/transactions/:id/categorize", isAuthenticated, async (req, res) => {
+    try {
+      const { autoCategorizeTransaction } = await import("./categorization");
+      const category = await autoCategorizeTransaction(req.params.id);
+      res.json({ category, success: true });
+    } catch (error) {
+      console.error("Auto-categorization error:", error);
+      res.status(500).json({ error: "Failed to categorize transaction" });
+    }
+  });
+
+  // Auto-categorize all user transactions
+  app.post("/api/transactions/bulk-categorize", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ error: "User not authenticated" });
+      }
+
+      const { autoCategorizeUserTransactions } = await import("./categorization");
+      const result = await autoCategorizeUserTransactions(userId);
+      res.json(result);
+    } catch (error) {
+      console.error("Bulk categorization error:", error);
+      res.status(500).json({ error: "Failed to categorize transactions" });
+    }
+  });
+
+  // Get category suggestions for a transaction
+  app.post("/api/categorization/suggest", async (req, res) => {
+    try {
+      const { description, merchant } = req.body;
+      const { getCategorySuggestions } = await import("./categorization");
+      const suggestions = getCategorySuggestions(description, merchant);
+      res.json(suggestions);
+    } catch (error) {
+      console.error("Category suggestion error:", error);
+      res.status(500).json({ error: "Failed to get category suggestions" });
     }
   });
 
