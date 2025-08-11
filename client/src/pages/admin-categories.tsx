@@ -91,8 +91,8 @@ export default function AdminCategories() {
     },
   });
 
-  const parentCategories = categories.filter(cat => !cat.parentId);
-  const getSubCategories = (parentId: string) => categories.filter(cat => cat.parentId === parentId);
+  const parentCategories = categories.filter(cat => !cat.parentId).sort((a, b) => a.sortOrder - b.sortOrder);
+  const getSubCategories = (parentId: string) => categories.filter(cat => cat.parentId === parentId).sort((a, b) => a.sortOrder - b.sortOrder);
   
   const getCategoryDisplay = (category: AdminCategory) => {
     if (category.parentId) {

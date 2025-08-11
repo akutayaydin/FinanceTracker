@@ -1019,6 +1019,141 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // User merchant overrides endpoints
+  
+  // Get user's merchant overrides
+  app.get("/api/user/merchant-overrides", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ error: "User not authenticated" });
+      }
+
+      const { userMerchantOverrides, adminCategories } = await import("@shared/schema");
+      const { eq } = await import("drizzle-orm");
+
+      const overrides = await db
+        .select({
+          id: userMerchantOverrides.id,
+          merchantName: userMerchantOverrides.merchantName,
+          adminCategoryId: userMerchantOverrides.adminCategoryId,
+          subcategoryName: userMerchantOverrides.subcategoryName,
+          createdAt: userMerchantOverrides.createdAt,
+          adminCategory: {
+            id: adminCategories.id,
+            name: adminCategories.name,
+            parentId: adminCategories.parentId,
+            color: adminCategories.color,
+          }
+        })
+        .from(userMerchantOverrides)
+        .leftJoin(adminCategories, eq(userMerchantOverrides.adminCategoryId, adminCategories.id))
+        .where(eq(userMerchantOverrides.userId, userId))
+        .orderBy(userMerchantOverrides.createdAt);
+
+      res.json(overrides);
+    } catch (error) {
+      console.error("Error fetching user merchant overrides:", error);
+      res.status(500).json({ error: "Failed to fetch merchant overrides" });
+    }
+  });
+
+  // Create user merchant override
+  app.post("/api/user/merchant-overrides", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ error: "User not authenticated" });
+      }
+
+      const { userMerchantOverrides } = await import("@shared/schema");
+      const { merchantName, adminCategoryId, subcategoryName } = req.body;
+
+      if (!merchantName || !adminCategoryId) {
+        return res.status(400).json({ error: "Merchant name and category are required" });
+      }
+
+      const [newOverride] = await db
+        .insert(userMerchantOverrides)
+        .values({
+          userId,
+          merchantName: merchantName.trim(),
+          adminCategoryId,
+          subcategoryName: subcategoryName?.trim() || null,
+        })
+        .returning();
+
+      res.json(newOverride);
+    } catch (error) {
+      console.error("Error creating user merchant override:", error);
+      res.status(500).json({ error: "Failed to create merchant override" });
+    }
+  });
+
+  // Update user merchant override
+  app.patch("/api/user/merchant-overrides/:id", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ error: "User not authenticated" });
+      }
+
+      const { userMerchantOverrides } = await import("@shared/schema");
+      const { eq, and } = await import("drizzle-orm");
+      const { id } = req.params;
+      const updates = req.body;
+
+      const [updatedOverride] = await db
+        .update(userMerchantOverrides)
+        .set({ ...updates, updatedAt: new Date() })
+        .where(and(
+          eq(userMerchantOverrides.id, id),
+          eq(userMerchantOverrides.userId, userId)
+        ))
+        .returning();
+
+      if (!updatedOverride) {
+        return res.status(404).json({ error: "Merchant override not found" });
+      }
+
+      res.json(updatedOverride);
+    } catch (error) {
+      console.error("Error updating user merchant override:", error);
+      res.status(500).json({ error: "Failed to update merchant override" });
+    }
+  });
+
+  // Delete user merchant override
+  app.delete("/api/user/merchant-overrides/:id", isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ error: "User not authenticated" });
+      }
+
+      const { userMerchantOverrides } = await import("@shared/schema");
+      const { eq, and } = await import("drizzle-orm");
+      const { id } = req.params;
+
+      const [deletedOverride] = await db
+        .delete(userMerchantOverrides)
+        .where(and(
+          eq(userMerchantOverrides.id, id),
+          eq(userMerchantOverrides.userId, userId)
+        ))
+        .returning();
+
+      if (!deletedOverride) {
+        return res.status(404).json({ error: "Merchant override not found" });
+      }
+
+      res.json({ success: true, deletedOverride });
+    } catch (error) {
+      console.error("Error deleting user merchant override:", error);
+      res.status(500).json({ error: "Failed to delete merchant override" });
+    }
+  });
+
   // Get transactions needing review
   app.get("/api/transactions/review", isAuthenticated, async (req, res) => {
     try {

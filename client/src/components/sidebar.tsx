@@ -79,6 +79,12 @@ const navigation = [
     description: "Savings & spending targets" 
   },
   { 
+    name: "Categories", 
+    href: "/categories", 
+    icon: Tag, 
+    description: "Manage spending categories & preferences" 
+  },
+  { 
     name: "Reports", 
     href: "/reports", 
     icon: FileText, 

@@ -27,6 +27,7 @@ import AdminPanel from "@/pages/admin";
 import { lazy, Suspense } from "react";
 
 const AdminCategories = lazy(() => import("@/pages/admin-categories"));
+const UserCategoryPreferences = lazy(() => import("@/pages/user-category-preferences"));
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -89,6 +90,11 @@ function Router() {
             <Route path="/admin/categories">
               <Suspense fallback={<div className="p-8 text-center">Loading...</div>}>
                 <AdminCategories />
+              </Suspense>
+            </Route>
+            <Route path="/categories">
+              <Suspense fallback={<div className="p-8 text-center">Loading...</div>}>
+                <UserCategoryPreferences />
               </Suspense>
             </Route>
             <Route component={NotFound} />
